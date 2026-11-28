@@ -6,7 +6,8 @@ import { usePathname, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useTranslations, useLocale } from 'next-intl'
 
-// Fond de Noël affiché jusqu'au 6 janvier (inclus) ; ensuite retour à golf-bg.jpg
+// Fond de Noël affiché jusqu'au 6 janvier (inclus) pour les groupes sans photo propre ;
+// un groupe qui a sa propre photo la garde ; sinon golf-bg.jpg hors saison
 function isChristmasSeason() {
   const d = new Date()
   const p = (n: number) => String(n).padStart(2, '0')
@@ -255,12 +256,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen flex flex-col" style={{ background: 'transparent' }}>
-     <div className="fixed inset-0 -z-10 overflow-hidden">
+     <div className="fixed inset-0 -z-10 overflow-hidden" style={{ background: '#dbe8f5' }}>
   {/* Photo du groupe actif si l'organisateur en a choisi une, sinon l'image par défaut de GolfGo.
       <img> plutôt que next/image : la photo peut venir du stockage Supabase (un autre domaine),
       que next/image refuserait sans configuration supplémentaire dans next.config.ts. */}
   {/* eslint-disable-next-line @next/next/no-img-element */}
-  {activeGroup?.backgroundUrl ? (
+  {loading ? null : activeGroup?.backgroundUrl ? (
     <img
       src={activeGroup.backgroundUrl}
       alt=""
