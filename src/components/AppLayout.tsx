@@ -6,6 +6,15 @@ import { usePathname, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useTranslations, useLocale } from 'next-intl'
 
+// Fond de Noël affiché jusqu'au 6 janvier (inclus) ; ensuite retour à golf-bg.jpg
+function isChristmasSeason() {
+  const d = new Date()
+  const p = (n: number) => String(n).padStart(2, '0')
+  const today = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+  return today >= '2026-11-28' && today <= '2027-01-06'
+}
+
+
 interface Group       { id: string; name: string; color: string; role: 'owner' | 'member'; backgroundUrl: string | null }
 interface CurrentUser { initials: string; name: string; email: string | null }
 
@@ -251,11 +260,29 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <img> plutôt que next/image : la photo peut venir du stockage Supabase (un autre domaine),
       que next/image refuserait sans configuration supplémentaire dans next.config.ts. */}
   {/* eslint-disable-next-line @next/next/no-img-element */}
-  <img
-    src={activeGroup?.backgroundUrl || '/golf-bg.jpg'}
-    alt=""
-    style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% center' }}
-  />
+  {activeGroup?.backgroundUrl ? (
+    <img
+      src={activeGroup.backgroundUrl}
+      alt=""
+      style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% center' }}
+    />
+  ) : isChristmasSeason() ? (
+    /* Fond de Noël : version portrait (recadrée sur le sapin) sur téléphone, paysage ailleurs */
+    <picture>
+      <source media="(orientation: portrait)" srcSet="/greeting/noel-2026-portrait.jpg" />
+      <img
+        src="/greeting/noel-2026-paysage.jpg"
+        alt=""
+        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: '70% center' }}
+      />
+    </picture>
+  ) : (
+    <img
+      src="/golf-bg.jpg"
+      alt=""
+      style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% center' }}
+    />
+  )}
 </div>
 
       {/* TOPBAR */}
