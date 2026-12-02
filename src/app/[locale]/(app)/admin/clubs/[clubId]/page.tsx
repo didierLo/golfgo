@@ -6,15 +6,9 @@ import { createClient } from '@/lib/supabase/client'
 import { useTranslations } from 'next-intl'
 import toast from 'react-hot-toast'
 import ClubEditor from '@/components/clubs/ClubEditor'
+import { COUNTRIES } from '@/lib/countries'
 
 const supabase = createClient()
-
-const COUNTRIES = [
-  { code: 'BE', flag: '🇧🇪' }, { code: 'FR', flag: '🇫🇷' }, { code: 'NL', flag: '🇳🇱' },
-  { code: 'LU', flag: '🇱🇺' }, { code: 'DE', flag: '🇩🇪' }, { code: 'GB', flag: '🇬🇧' },
-  { code: 'ES', flag: '🇪🇸' }, { code: 'PT', flag: '🇵🇹' }, { code: 'IT', flag: '🇮🇹' },
-  { code: 'CH', flag: '🇨🇭' }, { code: 'OTHER', flag: '🌍' },
-]
 
 type Club = { id: string; name: string; country: string; region: string | null; website: string | null }
 

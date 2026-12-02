@@ -7,38 +7,11 @@ import { useTranslations } from 'next-intl'
 import * as Sentry from '@sentry/nextjs'
 import toast from 'react-hot-toast'
 import ImportClubs from '@/components/clubs/ImportClubs'
+import { COUNTRIES, COUNTRY_NAME_TO_CODE, guessCountryFromAddress } from '@/lib/countries'
 
 const supabase = createClient()
 
-const COUNTRIES = [
-  { code: 'BE', flag: '🇧🇪' }, { code: 'FR', flag: '🇫🇷' }, { code: 'NL', flag: '🇳🇱' },
-  { code: 'LU', flag: '🇱🇺' }, { code: 'DE', flag: '🇩🇪' }, { code: 'GB', flag: '🇬🇧' },
-  { code: 'ES', flag: '🇪🇸' }, { code: 'PT', flag: '🇵🇹' }, { code: 'IT', flag: '🇮🇹' },
-  { code: 'CH', flag: '🇨🇭' }, { code: 'US', flag: '🇺🇸' }, { code: 'ID', flag: '🇮🇩' },
-  { code: 'OTHER', flag: '🌍' },
-]
-
 const inputClass = "w-full border border-gray-200 rounded-md px-3 py-2 text-[13px] bg-white focus:outline-none focus:border-blue-300"
-
-// Best-effort : déduit un code pays golfgo à partir de l'adresse texte renvoyée par
-// GolfCourseAPI. Le pays reste de toute façon éditable ensuite sur la page du club.
-function guessCountry(address: string | undefined): string {
-  if (!address) return 'BE'
-  const a = address.toLowerCase()
-  if (a.includes('belgi') || a.includes('belgique')) return 'BE'
-  if (a.includes('france')) return 'FR'
-  if (a.includes('nederland') || a.includes('netherlands')) return 'NL'
-  if (a.includes('luxembourg')) return 'LU'
-  if (a.includes('deutschland') || a.includes('germany')) return 'DE'
-  if (a.includes('united kingdom') || a.includes(', uk') || a.endsWith(' uk')) return 'GB'
-  if (a.includes('españa') || a.includes('spain')) return 'ES'
-  if (a.includes('portugal')) return 'PT'
-  if (a.includes('italia') || a.includes('italy')) return 'IT'
-  if (a.includes('switzerland') || a.includes('suisse') || a.includes('schweiz')) return 'CH'
-  if (a.includes('united states') || a.includes('usa') || a.includes(', us')) return 'US'
-  if (a.includes('indonesia') || a.includes('bali')) return 'ID'
-  return 'OTHER'
-}
 
 type ApiSearchResult = { id: number; club_name: string; course_name: string; location?: { address?: string } }
 type ApiHole = { par: number; yardage?: number; handicap: number }
@@ -71,12 +44,6 @@ function cleanWebsite(raw: unknown): string | null {
 function cleanCoord(raw: unknown, limit: number): number | null {
   const n = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() !== '' ? Number(raw) : NaN
   return Number.isFinite(n) && Math.abs(n) <= limit ? n : null
-}
-
-const COUNTRY_NAME_TO_CODE: Record<string, string> = {
-  belgium: 'BE', france: 'FR', netherlands: 'NL', luxembourg: 'LU', germany: 'DE',
-  'united kingdom': 'GB', spain: 'ES', portugal: 'PT', italy: 'IT', switzerland: 'CH',
-  'united states': 'US', indonesia: 'ID',
 }
 
 export default function AddClubPage() {
@@ -156,7 +123,7 @@ export default function AddClubPage() {
       clubId = existingClub.id
     } else {
       const { data: newClub, error } = await supabase.from('clubs')
-        .insert({ name: clubName, country: guessCountry(detail.location?.address) })
+        .insert({ name: clubName, country: guessCountryFromAddress(detail.location?.address) })
         .select('id').single()
       if (error || !newClub) throw new Error(error?.message ?? t('clubsAdd.errorCreateClub'))
       clubId = newClub.id

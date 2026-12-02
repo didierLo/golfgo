@@ -4,13 +4,9 @@ import { useEffect, useState, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useTranslations } from 'next-intl'
+import { COUNTRY_FLAGS } from '@/lib/countries'
 
 const supabase = createClient()
-
-const COUNTRY_FLAGS: Record<string, string> = {
-  BE: '🇧🇪', FR: '🇫🇷', NL: '🇳🇱', LU: '🇱🇺', DE: '🇩🇪',
-  GB: '🇬🇧', ES: '🇪🇸', PT: '🇵🇹', IT: '🇮🇹', CH: '🇨🇭', OTHER: '🌍',
-}
 
 type Club = { id: string; name: string; country: string; region: string | null; website: string | null }
 
