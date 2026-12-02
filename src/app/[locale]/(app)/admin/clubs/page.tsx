@@ -98,12 +98,6 @@ export default function ClubsPage() {
       {/* ── Panneau recherche + filtres ── */}
       <div className="bg-white border border-gray-200 rounded-lg p-4 mb-4">
         <div className="flex flex-col sm:flex-row gap-3">
-          <input
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            placeholder={t('clubs.searchPlaceholder')}
-            className={selectClass + ' flex-1'}
-          />
           <select value={country} onChange={e => setCountry(e.target.value)} className={selectClass}>
             <option value="">{t('clubs.allCountries')}</option>
             {allCountries.map(c => <option key={c} value={c}>{COUNTRY_FLAGS[c] ?? ''} {c}</option>)}
@@ -112,6 +106,12 @@ export default function ClubsPage() {
             <option value="">{t('clubs.allRegions')}</option>
             {visibleRegions.map(r => <option key={r} value={r}>{r}</option>)}
           </select>
+          <input
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            placeholder={t('clubs.searchPlaceholder')}
+            className={selectClass + ' flex-1'}
+          />
         </div>
         {!searchActive && (
           <p className="text-[12px] text-gray-400 mt-3">{t('clubs.searchHint')}</p>
