@@ -180,18 +180,18 @@ export default function AddEventPage() {
             <div>
               <label className="block text-[12px] font-semibold text-slate-600 mb-1.5">{t('addEvent.club')}</label>
               <div className="flex gap-2">
-                <select value={selectedCountry} onChange={e => { setSelectedCountry(e.target.value); setSelectedRegion(''); setSelectedClubId(''); saveLastClubFilter(e.target.value, '') }} className={inputClass}>
+                <select value={selectedCountry} onChange={e => { setSelectedCountry(e.target.value); setSelectedRegion(''); setSelectedClubId(''); saveLastClubFilter(e.target.value, '') }} className={inputClass.replace('w-full', 'w-[5.5rem] shrink-0')}>
                   <option value="">🌍 {t('clubs.country')}</option>
                   {[...new Set(clubs.map(c => c.country || 'OTHER'))].sort().map(country => (
                     <option key={country} value={country}>{country}</option>
                   ))}
                 </select>
-                <select value={selectedRegion} onChange={e => { setSelectedRegion(e.target.value); setSelectedClubId(''); saveLastClubFilter(selectedCountry, e.target.value) }} className={inputClass}
+                <select value={selectedRegion} onChange={e => { setSelectedRegion(e.target.value); setSelectedClubId(''); saveLastClubFilter(selectedCountry, e.target.value) }} className={inputClass.replace('w-full', 'w-[8.5rem] shrink-0')}
                   disabled={!selectedCountry || regionsOfCountry.length === 0}>
                   <option value="">{t('clubs.allRegions')}</option>
                   {regionsOfCountry.map(r => <option key={r} value={r}>{r}</option>)}
                 </select>
-                <select value={selectedClubId} onChange={e => setSelectedClubId(e.target.value)} className={inputClass} disabled={!selectedCountry}>
+                <select value={selectedClubId} onChange={e => setSelectedClubId(e.target.value)} className={inputClass.replace('w-full', 'flex-1 min-w-0')} disabled={!selectedCountry}>
                   <option value="">{t('addEvent.chooseClub')}</option>
                   {clubsOfSelection.map(c => (
                     <option key={c.id} value={c.id}>{c.name}</option>
