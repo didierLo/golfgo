@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { resolveHcpRule, formatAllowances } from '@/lib/golf/scoring/handicapAllowance'
 import { useTranslations } from 'next-intl'
+import { saveLastClubFilter, validLastClubFilter } from '@/lib/lastClubFilter'
 
 const supabase = createClient()
 const inputClass = "w-full border border-slate-200 rounded-xl px-3 py-2.5 text-[13px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#185FA5]/30 focus:border-[#185FA5] bg-white"
@@ -136,6 +137,7 @@ export default function EditEventPage() {
   const [hcpOverride, setHcpOverride] = useState('')
   const [selectedClubId, setSelectedClubId]             = useState('')
   const [selectedCountry, setSelectedCountry]           = useState('')
+  const [selectedRegion, setSelectedRegion] = useState('')
   const [isGolf, setIsGolf]                             = useState(true)
   const [eventKind, setEventKind]                       = useState<'competition' | 'prize'>('competition')
   const [fee, setFee]                                   = useState('')
@@ -143,7 +145,7 @@ export default function EditEventPage() {
   const [scorecardNotes, setScorecardNotes] = useState('')
   const [extraActivityLabel, setExtraActivityLabel]     = useState('')
   const [maxParticipants, setMaxParticipants]           = useState('')
-  const [clubs, setClubs]     = useState<{ id: string; name: string; country: string }[]>([])
+  const [clubs, setClubs]     = useState<{ id: string; name: string; country: string; region: string | null }[]>([])
   const [courses, setCourses] = useState<{ id: string; course_name: string }[]>([])
   const [formats, setFormats] = useState<{ id: string; name: string; team_format: string; hcp_percentage: number; hcp_allowances: number[] | null; match_play: boolean }[]>([])
   const [loading, setLoading] = useState(true)
@@ -180,19 +182,28 @@ export default function EditEventPage() {
     setMaxParticipants(event.max_participants ? String(event.max_participants) : '')
 
   const [{ data: clubsData }, { data: formatsData }] = await Promise.all([
-  supabase.from('clubs').select('id, name, country').order('country, name'),
+  supabase.from('clubs').select('id, name, country, region').order('country, name'),
   supabase.from('competition_formats').select('id, name, team_format, hcp_percentage, hcp_allowances, match_play').order('name'),
 ])
 setClubs(clubsData || [])
 setFormats(formatsData || [])
 
+// Par défaut : dernier pays / dernière région utilisés (remplacés plus bas si l'événement a déjà un club)
+{
+  const last = validLastClubFilter(clubsData || [])
+  setSelectedCountry(last.country)
+  setSelectedRegion(last.region)
+}
 if (event.course_id) {
   const { data: courseData } = await supabase
     .from('courses').select('id, course_name, club_id').eq('id', event.course_id).single()
   if (courseData) {
     setSelectedClubId(courseData.club_id)
     const matchedClub = (clubsData || []).find(c => c.id === courseData.club_id)
-    if (matchedClub) setSelectedCountry(matchedClub.country || 'OTHER')
+    if (matchedClub) {
+      setSelectedCountry(matchedClub.country || 'OTHER')
+      setSelectedRegion(matchedClub.region || '')
+    }
     const { data: coursesData } = await supabase
       .from('courses').select('id, course_name').eq('club_id', courseData.club_id).order('course_name')
     setCourses(coursesData || [])
@@ -250,6 +261,9 @@ async function handleSubmit(e: React.FormEvent) {
       {[1,2,3,4].map(i => <div key={i} className="h-12 bg-slate-100 rounded-xl animate-pulse" />)}
     </div>
   )
+
+  const regionsOfCountry = [...new Set(clubs.filter(c => (c.country || 'OTHER') === selectedCountry && c.region).map(c => c.region as string))].sort((a, b) => a.localeCompare(b, 'fr'))
+  const clubsOfSelection = clubs.filter(c => (c.country || 'OTHER') === selectedCountry && (!selectedRegion || c.region === selectedRegion))
 
   return (
     <div className="p-5 sm:p-6 max-w-lg">
@@ -318,15 +332,20 @@ async function handleSubmit(e: React.FormEvent) {
            <div>
               <label className="block text-[12px] font-semibold text-slate-600 mb-1.5">{t('editEvent.club')}</label>
               <div className="flex gap-2">
-                <select value={selectedCountry} onChange={e => { setSelectedCountry(e.target.value); setSelectedClubId('') }} className={inputClass}>
+                <select value={selectedCountry} onChange={e => { setSelectedCountry(e.target.value); setSelectedRegion(''); setSelectedClubId(''); saveLastClubFilter(e.target.value, '') }} className={inputClass}>
                   <option value="">🌍 {t('clubs.country')}</option>
                   {[...new Set(clubs.map(c => c.country || 'OTHER'))].sort().map(country => (
                     <option key={country} value={country}>{country}</option>
                   ))}
                 </select>
+                <select value={selectedRegion} onChange={e => { setSelectedRegion(e.target.value); setSelectedClubId(''); saveLastClubFilter(selectedCountry, e.target.value) }} className={inputClass}
+                  disabled={!selectedCountry || regionsOfCountry.length === 0}>
+                  <option value="">{t('clubs.allRegions')}</option>
+                  {regionsOfCountry.map(r => <option key={r} value={r}>{r}</option>)}
+                </select>
                 <select value={selectedClubId} onChange={e => setSelectedClubId(e.target.value)} className={inputClass} disabled={!selectedCountry}>
                   <option value="">{t('editEvent.chooseClub')}</option>
-                  {clubs.filter(c => (c.country || 'OTHER') === selectedCountry).map(c => (
+                  {clubsOfSelection.map(c => (
                     <option key={c.id} value={c.id}>{c.name}</option>
                   ))}
                 </select>

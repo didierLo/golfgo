@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { resolveHcpRule, formatAllowances } from '@/lib/golf/scoring/handicapAllowance'
 import { useTranslations, useLocale } from 'next-intl'
+import { saveLastClubFilter, validLastClubFilter } from '@/lib/lastClubFilter'
 
 const supabase = createClient()
 const inputClass = "w-full border border-white/60 rounded-xl px-3 py-2.5 text-[13px] text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#185FA5]/30 focus:border-[#185FA5] bg-white/70 backdrop-blur-sm"
@@ -25,8 +26,9 @@ export default function AddEventPage() {
   const [extraActivityLabel, setExtraActivityLabel] = useState('')
   const [saving, setSaving]             = useState(false)
   const [error, setError]               = useState('')
-  const [clubs, setClubs]               = useState<{ id: string; name: string; country: string }[]>([])
+  const [clubs, setClubs]               = useState<{ id: string; name: string; country: string; region: string | null }[]>([])
   const [selectedCountry, setSelectedCountry]         = useState('')
+  const [selectedRegion, setSelectedRegion] = useState('')
   const [courses, setCourses]                         = useState<{ id: string; course_name: string }[]>([])
   const [formats, setFormats] = useState<{ id: string; name: string; team_format: string; hcp_percentage: number; hcp_allowances: number[] | null; match_play: boolean }[]>([])
   const [selectedClubId, setSelectedClubId]           = useState('')
@@ -43,12 +45,15 @@ export default function AddEventPage() {
 
   async function loadRefs() {
     const [{ data: clubsData }, { data: formatsData }] = await Promise.all([
-      supabase.from('clubs').select('id, name, country').order('country, name'),
+      supabase.from('clubs').select('id, name, country, region').order('country, name'),
     supabase.from('competition_formats').select('id, name, team_format, hcp_percentage, hcp_allowances, match_play').order('name'),
       
     ])
     setClubs(clubsData || [])
     setFormats(formatsData || [])
+    const last = validLastClubFilter(clubsData || [])
+    setSelectedCountry(last.country)
+    setSelectedRegion(last.region)
   }
 
   async function loadCourses(clubId: string) {
@@ -94,6 +99,9 @@ export default function AddEventPage() {
       setSaving(false)
     }
   }
+
+  const regionsOfCountry = [...new Set(clubs.filter(c => (c.country || 'OTHER') === selectedCountry && c.region).map(c => c.region as string))].sort((a, b) => a.localeCompare(b, 'fr'))
+  const clubsOfSelection = clubs.filter(c => (c.country || 'OTHER') === selectedCountry && (!selectedRegion || c.region === selectedRegion))
 
   return (
     <div className="p-5 sm:p-6 max-w-lg">
@@ -172,15 +180,20 @@ export default function AddEventPage() {
             <div>
               <label className="block text-[12px] font-semibold text-slate-600 mb-1.5">{t('addEvent.club')}</label>
               <div className="flex gap-2">
-                <select value={selectedCountry} onChange={e => { setSelectedCountry(e.target.value); setSelectedClubId('') }} className={inputClass}>
+                <select value={selectedCountry} onChange={e => { setSelectedCountry(e.target.value); setSelectedRegion(''); setSelectedClubId(''); saveLastClubFilter(e.target.value, '') }} className={inputClass}>
                   <option value="">🌍 {t('clubs.country')}</option>
                   {[...new Set(clubs.map(c => c.country || 'OTHER'))].sort().map(country => (
                     <option key={country} value={country}>{country}</option>
                   ))}
                 </select>
+                <select value={selectedRegion} onChange={e => { setSelectedRegion(e.target.value); setSelectedClubId(''); saveLastClubFilter(selectedCountry, e.target.value) }} className={inputClass}
+                  disabled={!selectedCountry || regionsOfCountry.length === 0}>
+                  <option value="">{t('clubs.allRegions')}</option>
+                  {regionsOfCountry.map(r => <option key={r} value={r}>{r}</option>)}
+                </select>
                 <select value={selectedClubId} onChange={e => setSelectedClubId(e.target.value)} className={inputClass} disabled={!selectedCountry}>
                   <option value="">{t('addEvent.chooseClub')}</option>
-                  {clubs.filter(c => (c.country || 'OTHER') === selectedCountry).map(c => (
+                  {clubsOfSelection.map(c => (
                     <option key={c.id} value={c.id}>{c.name}</option>
                   ))}
                 </select>
