@@ -48,7 +48,7 @@ export default function AddMemberPage() {
   }, [search])
 
   async function searchPlayers() {
-    // Fonction contrôlée (réservée aux organisateurs de ce groupe) : identité minimale, 10 résultats maximum.
+    // Fonction contrôlée (réservée aux organisateurs de ce groupe) : identité minimale, 50 résultats maximum (liste défilante).
     const { data } = await supabase.rpc('catalog_search', { p_group_id: groupId, p_term: search })
     setResults(data || [])
   }
@@ -191,7 +191,7 @@ export default function AddMemberPage() {
             <label className="block text-[12px] font-semibold text-slate-600 mb-1.5">{t('addMember.searchLabel')}</label>
             <input value={search} onChange={e => setSearch(e.target.value)} placeholder={t('addMember.searchPlaceholder')} className={inputClass} autoFocus />
             {results.length > 0 && (
-              <div className="rounded-xl border border-white/60 shadow-sm overflow-hidden mt-3"
+              <div className="rounded-xl border border-white/60 shadow-sm overflow-y-auto overscroll-contain max-h-[60vh] mt-3"
                 style={{ background: "#ffffff", border: '1px solid #E2E8F0' }}>
                 {results.map((p, i) => {
                   const addedRole = added[p.id]
