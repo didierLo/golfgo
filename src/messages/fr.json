@@ -475,8 +475,8 @@
   },
   "editEvent": {
     "kindLabel": "Type de partie (pour les statistiques)",
-    "kindCompetition": "Compétition",
-    "kindPrize": "Prix",
+    "kindCompetition": "Rencontres amicales",
+    "kindPrize": "Prix et Compétitions",
     "kindHint": "Les « Prix » (Prix des amis, Prix des Vendanges…) sont comptés à part dans les statistiques.",
     "title": "Modifier l'événement",
     "titleLabel": "Titre *",
