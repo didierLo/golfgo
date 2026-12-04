@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, useRef } from 'react'
+import toast from 'react-hot-toast'
 import { useParams, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import ScorecardTable from '@/components/scorecards/ScorecardTable'
@@ -319,6 +320,38 @@ export default function ResultsPage() {
     return `https://wa.me/?text=${encodeURIComponent(lines.join('\n'))}`
   }
 
+  const [deletingCard, setDeletingCard] = useState(false)
+
+  // Supprime la carte affichée (ses scores et son état « envoyée ») après confirmation.
+  // Réservé à l'organisateur ; n'affecte que les joueurs de cette carte.
+  async function handleDeleteCard(targetIds: string[], label: string) {
+    const scId = scIdRef.current; const evId = selectedRef.current
+    if (!isOwner || !scId || !evId || targetIds.length === 0) return
+    if (!window.confirm(t('results.deleteCardConfirm', { name: label }))) return
+    setDeletingCard(true)
+    try {
+      // abandonne les saisies en attente pour ces joueurs, enregistre celles des autres
+      pendingRef.current.forEach((c, k) => { if (targetIds.includes(c.pid)) pendingRef.current.delete(k) })
+      await saveScores()
+
+      const { error: e1 } = await supabase.from('saved_scorecards').delete()
+        .eq('scorecard_id', scId).eq('event_id', evId).in('player_id', targetIds)
+      if (e1) throw e1
+      const { error: e2 } = await supabase.from('scores').delete()
+        .eq('scorecard_id', scId).eq('event_id', evId).in('player_id', targetIds)
+      if (e2) throw e2
+
+      const map: ScoreMap = { ...scoresRef.current }
+      targetIds.forEach(id => { map[id] = {} })
+      scoresRef.current = map; setScores(map)
+      toast.success(t('results.deleteCardDone'))
+    } catch (e) {
+      console.error('delete card error', e)
+      Sentry.captureException(e)
+      toast.error(t('results.deleteCardError'))
+    } finally { setDeletingCard(false) }
+  }
+
   const activePlayer  = players.find(p => p.id === activePlayerId) ?? null
   const selectedEvent = events.find(e => e.id === selectedId)
 
@@ -478,7 +511,20 @@ export default function ResultsPage() {
                 {activePlayer && (
                   <div className="rounded-xl border border-white/60 shadow-sm p-4 mb-5"
                     style={{ background: 'rgba(255,255,255,0.75)', backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)' }}>
+                    <div className="flex items-start justify-between gap-2">
                     <p className="text-[14px] font-black text-slate-900">{activePlayer.first_name} {activePlayer.surname}</p>
+                    {isOwner && (
+                      <button type="button" disabled={deletingCard}
+                        onClick={() => {
+                          const card = buildCardPlayers(activeGroup.length ? activeGroup : [activePlayer])
+                          const names = (activeGroup.length ? activeGroup : [activePlayer]).map(p => `${p.first_name} ${p.surname}`).join(' / ')
+                          handleDeleteCard(card.map(e => e.id), names)
+                        }}
+                        className="text-[12px] font-semibold text-red-600 border border-red-200 rounded-lg px-2.5 py-1 hover:bg-red-50 disabled:opacity-50 shrink-0">
+                        🗑 {t('results.deleteCard')}
+                      </button>
+                    )}
+                    </div>
                     <div className="flex gap-3 mt-0.5">
                       <span className="text-[12px] text-slate-500">Hcp <span className="font-bold text-slate-800 bg-slate-100 px-1.5 py-0.5 rounded-lg text-[11px] ml-0.5">{activePlayer.whs}</span></span>
                       <span className="text-[12px] text-slate-500">Phcp <span className="font-bold text-slate-800 ml-0.5">{(() => { const c = buildCardPlayers(activeGroup.length ? activeGroup : [activePlayer]); return (c.find(e => e.id === activePlayer.id) ?? c[0])?.phcp ?? activePlayer.phcp })()}</span></span>

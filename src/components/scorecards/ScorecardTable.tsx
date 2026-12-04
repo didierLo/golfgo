@@ -86,6 +86,7 @@ export default function ScorecardTable({ holes, players, scores, setScores, even
   } : null, [isPair, front9, back9, holes, players, scores, isStableford])
 
   return (
+    <>
     <div className="overflow-x-auto -mx-4 px-4">
       {readOnly && <p className="text-[11px] text-slate-400 mb-2 italic">{t('scorecards.readOnly')}</p>}
       <table className="border-collapse text-[13px] w-full">
@@ -118,6 +119,54 @@ export default function ScorecardTable({ holes, players, scores, setScores, even
             isStableford={isStableford} count={holes.length} isTot />
         </tbody>
       </table>
+    </div>
+    <RunningTotals players={players} subs={subs.map(s => s.tot)} bestSub={bestSubs?.tot}
+      isStableford={isStableford} holes={holes} scores={scores} />
+    </>
+  )
+}
+
+// ─── RunningTotals — totaux Brut / Net / Stb mis à jour au fil de la saisie ─────
+// Barre collée en bas de l'écran : reste visible pendant qu'on défile les 18 trous.
+
+function RunningTotals({ players, subs, bestSub, isStableford, holes, scores }: {
+  players: ScoreEntrant[]
+  subs: { brutSum: number | null; netSum: number | null; ptsSum: number | null }[]
+  bestSub?: { sum: number | null } | null
+  isStableford: boolean
+  holes: Hole[]
+  scores: ScoreMap
+}) {
+  const t = useTranslations()
+  const isPair = players.length === 2
+  const played = (p: ScoreEntrant) => holes.filter(h => scores[p.id]?.[h.hole_number] != null).length
+  const val = (v: number | null) => (v == null ? '–' : v)
+  const Cell = ({ label, value }: { label: string; value: React.ReactNode }) => (
+    <div className="flex flex-col items-center min-w-[3.5rem]">
+      <span className="text-[10px] uppercase tracking-wide text-slate-500">{label}</span>
+      <span className="text-[17px] font-black text-slate-900 leading-tight">{value}</span>
+    </div>
+  )
+  return (
+    <div className="sticky bottom-2 z-20 mt-3 rounded-xl border border-slate-200 bg-white/95 shadow-lg backdrop-blur px-3 py-2">
+      {players.map((p, i) => (
+        <div key={p.id} className="flex items-center justify-between gap-2">
+          <div className="text-[11px] text-slate-500 w-14 shrink-0">
+            {isPair ? `J${i + 1} ` : ''}<span className="text-slate-400">{played(p)}/{holes.length}</span>
+          </div>
+          <div className="flex items-center gap-3 sm:gap-5">
+            <Cell label={t('scoring.gross')} value={val(subs[i].brutSum)} />
+            <Cell label={t('scoring.net')} value={val(subs[i].netSum)} />
+            {isStableford && <Cell label="Stb" value={val(subs[i].ptsSum)} />}
+          </div>
+        </div>
+      ))}
+      {isPair && (
+        <div className="flex items-center justify-between gap-2 border-t border-slate-100 mt-1 pt-1">
+          <span className="text-[11px] text-slate-500">{t('scoring.bestBall')}</span>
+          <Cell label={isStableford ? 'Stb' : t('scoring.net')} value={val(bestSub?.sum ?? null)} />
+        </div>
+      )}
     </div>
   )
 }
