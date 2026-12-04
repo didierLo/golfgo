@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useTranslations } from 'next-intl'
 import { COUNTRY_FLAGS } from '@/lib/countries'
+import { saveLastClubFilter, validLastClubFilter } from '@/lib/lastClubFilter'
 
 const supabase = createClient()
 
@@ -42,6 +43,10 @@ export default function ClubsPage() {
           }
         }
       })
+      // Pays / région par défaut : ceux du dernier club consulté ou filtré.
+      const last = validLastClubFilter(data ?? [])
+      setCountry(last.country)
+      setRegion(last.region)
       setAllCountries([...countries].sort())
       setCountryRegions(
         Object.fromEntries(Object.entries(byCountry).map(([k, v]) => [k, [...v].sort()]))
@@ -98,11 +103,11 @@ export default function ClubsPage() {
       {/* ── Panneau recherche + filtres ── */}
       <div className="bg-white border border-gray-200 rounded-lg p-4 mb-4">
         <div className="flex flex-col sm:flex-row gap-3">
-          <select value={country} onChange={e => setCountry(e.target.value)} className={selectClass}>
+          <select value={country} onChange={e => { setCountry(e.target.value); setRegion(''); saveLastClubFilter(e.target.value, '') }} className={selectClass}>
             <option value="">{t('clubs.allCountries')}</option>
             {allCountries.map(c => <option key={c} value={c}>{COUNTRY_FLAGS[c] ?? ''} {c}</option>)}
           </select>
-          <select value={region} onChange={e => setRegion(e.target.value)} className={selectClass}>
+          <select value={region} onChange={e => { setRegion(e.target.value); saveLastClubFilter(country, e.target.value) }} className={selectClass}>
             <option value="">{t('clubs.allRegions')}</option>
             {visibleRegions.map(r => <option key={r} value={r}>{r}</option>)}
           </select>

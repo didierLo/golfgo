@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl'
 import toast from 'react-hot-toast'
 import ClubEditor from '@/components/clubs/ClubEditor'
 import { COUNTRIES } from '@/lib/countries'
+import { saveLastClubFilter } from '@/lib/lastClubFilter'
 
 const supabase = createClient()
 
@@ -41,6 +42,7 @@ export default function ClubDetailPage() {
     setLoading(true)
     const { data } = await supabase.from('clubs').select('id, name, country, region, website').eq('id', clubId).maybeSingle()
     setClub(data)
+    if (data?.country) saveLastClubFilter(data.country, data.region ?? '')
     setLoading(false)
   }
 
