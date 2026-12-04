@@ -99,7 +99,7 @@ export default function ScorecardTable({ holes, players, scores, setScores, even
             <th className="py-2.5 text-center font-semibold" colSpan={3}>Score</th>
             <th className="py-2.5 text-center font-semibold w-12">{t('scoring.gross')}</th>
             <th className="py-2.5 text-center font-semibold w-12">{t('scoring.net')}</th>
-            {isStableford && <th className="py-2.5 text-center font-semibold w-12">Stb</th>}
+            <th className="py-2.5 text-center font-semibold w-12">Stb</th>
           </tr>
         </thead>
         <tbody>
@@ -159,7 +159,7 @@ function RunningTotals({ players, subs, bestSub, isStableford, holes, scores }: 
           <div className="flex items-center gap-3 sm:gap-5">
             <Cell label={t('scoring.gross')} value={val(subs[i].brutSum)} />
             <Cell label={t('scoring.net')} value={val(subs[i].netSum)} />
-            {isStableford && <Cell label="Stb" value={val(subs[i].ptsSum)} />}
+            <Cell label="Stb" value={val(subs[i].ptsSum)} />
           </div>
         </div>
       ))}
@@ -224,9 +224,7 @@ function HoleBlock({ h, players, scores, onUpdate, isStableford, readOnly, locke
             </td>
             <td className="py-2 text-center text-slate-600 text-[13px]">{row.brut ?? 0}</td>
             <td className={`py-2 text-center text-[13px] ${isWinner ? 'font-black text-[#3B6D11]' : 'text-slate-600'}`}>{row.net ?? 0}</td>
-            {isStableford && (
-              <td className={`py-2 text-center text-[13px] ${isWinner ? 'font-black text-[#3B6D11]' : 'text-slate-600'}`}>{row.pts ?? 0}</td>
-            )}
+            <td className={`py-2 text-center text-[13px] ${isWinner ? 'font-black text-[#3B6D11]' : 'text-slate-600'}`}>{row.pts ?? 0}</td>
           </tr>
         )
       })}
@@ -259,7 +257,7 @@ function SubtotalBlock({ label, players, subs, bestSub, isStableford, count, isT
         <td /><td colSpan={3} />
         <td className="py-2 text-center">{s.brutSum ?? ''}</td>
         <td className="py-2 text-center">{s.netSum ?? ''}</td>
-        {isStableford && <td className="py-2 text-center">{s.ptsSum ?? ''}</td>}
+        <td className="py-2 text-center">{s.ptsSum ?? ''}</td>
       </tr>
     )
   }
@@ -274,7 +272,7 @@ function SubtotalBlock({ label, players, subs, bestSub, isStableford, count, isT
           <td /><td colSpan={3} />
           <td className="py-2 text-center">{s.brutSum ?? ''}</td>
           <td className="py-2 text-center">{s.netSum ?? ''}</td>
-          {isStableford && <td className="py-2 text-center">{s.ptsSum ?? ''}</td>}
+          <td className="py-2 text-center">{s.ptsSum ?? ''}</td>
         </tr>
       ))}
       <tr className={`border-b text-[13px] font-black ${isTot ? 'bg-[#DBEAFE]' : 'bg-[#EAF3DE]'}`}>
@@ -282,6 +280,7 @@ function SubtotalBlock({ label, players, subs, bestSub, isStableford, count, isT
           {t('scoring.bestBall')}
         </td>
         <td className="py-2 text-center">{bestSub?.sum ?? ''}</td>
+        {!isStableford && <td />}
       </tr>
     </>
   )

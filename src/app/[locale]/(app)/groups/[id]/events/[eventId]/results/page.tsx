@@ -6,7 +6,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import ScorecardTable from '@/components/scorecards/ScorecardTable'
 import type { ScoreEntrant } from '@/components/scorecards/ScorecardTable'
-import Leaderboard from '@/components/scorecards/Leaderboard'
+import Leaderboard, { type RankingLine } from '@/components/scorecards/Leaderboard'
 import { useGroupRole } from '@/lib/hooks/useGroupRole'
 import { useEventScoring } from '@/lib/hooks/useEventScoring'
 import { getTeamGroups, cardEntrants } from '@/lib/golf/scorecards/composeCards'
@@ -129,6 +129,7 @@ export default function ResultsPage() {
   const [savingSc,       setSavingSc]       = useState(false)
   const [saveMsgSc,      setSaveMsgSc]      = useState('')
   const [lastRefresh,    setLastRefresh]    = useState<Date | null>(null)
+  const [ranking,        setRanking]        = useState<RankingLine[]>([])
 
   // Formule/équipe/%HCP centralisés — se rafraîchit automatiquement au retour de focus sur l'onglet
   const eventScoring = useEventScoring(selectedId)
@@ -146,7 +147,7 @@ export default function ResultsPage() {
   // cases modifiées par l'organisateur, seules envoyées (n'écrase pas les saisies des joueurs sur le terrain)
   const pendingRef  = useRef<Map<string, { pid: string; hole: number; strokes: number }>>(new Map())
 
-  useEffect(() => { selectedRef.current = selectedId }, [selectedId])
+  useEffect(() => { selectedRef.current = selectedId; setRanking([]) }, [selectedId])
 
   useEffect(() => {
     supabase.from('events').select('id, title, starts_at')
@@ -313,9 +314,9 @@ export default function ResultsPage() {
   function buildWhatsAppLeaderboard(): string {
     const ev = events.find(e => e.id === selectedId)
     const lines = [`🏆 *${ev?.title ?? t('leaderboard.title')}*`, '']
-    players.forEach((p, i) => {
-      const total = Object.values(scoresRef.current[p.id] ?? {}).reduce((s, v) => (s ?? 0) + (v ?? 0), 0) ?? 0
-      lines.push(`${i + 1}. ${p.first_name} ${p.surname} — ${total} (Phcp ${p.phcp})`)
+    ranking.forEach((r, i) => {
+      const result = eventFormat === 'stableford' ? `${r.pts} pts` : `${t('scoring.net')} ${r.net} · ${r.pts} pts`
+      lines.push(`${i + 1}. ${r.name} — ${result} (${t('scoring.gross')} ${r.brut})`)
     })
     return `https://wa.me/?text=${encodeURIComponent(lines.join('\n'))}`
   }
@@ -413,8 +414,8 @@ export default function ResultsPage() {
       <IconBtn onClick={() => window.print()} title={t('results.print')}>🖨</IconBtn>
       <IconBtn onClick={() => {}} disabled={players.length === 0} title={t('scoring.preview')}>👁</IconBtn>
       <IconBtn onClick={() => {}} disabled={players.length === 0} title={t('scoring.email')}>📤</IconBtn>
-      <IconBtn href={players.length > 0 ? buildWhatsAppLeaderboard() : undefined}
-        disabled={players.length === 0} title="WhatsApp">💬</IconBtn>
+      <IconBtn href={ranking.length > 0 ? buildWhatsAppLeaderboard() : undefined}
+        disabled={ranking.length === 0} title="WhatsApp">💬</IconBtn>
     </div>
   </div>
   <EventPill events={events} selectedId={selectedId}
@@ -454,6 +455,7 @@ export default function ResultsPage() {
                 holes={holes}
                 eventFormat={eventFormat}
                 isOwner={isOwner}
+                onRanking={setRanking}
                 eventTitle={selectedEvent?.title}
                 eventDate={selectedEvent?.starts_at
                   ? new Date(selectedEvent.starts_at).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })

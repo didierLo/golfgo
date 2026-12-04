@@ -15,6 +15,8 @@ type LeaderboardEntry = {
   key: string; name: string; phcpLabel: string; holesPlayed: number; brut: number; net: number; pts: number; score: number
 }
 
+export type RankingLine = { name: string; pts: number; brut: number; net: number }
+
 // Points / net d'un trou pour un handicap de jeu donné
 function holeResult(strokes: number, h: ScoringHole, phcp: number) {
   const recv = strokesReceived(phcp, h.stroke_index)
@@ -27,10 +29,11 @@ type Props = {
   isOwner?: boolean
   eventTitle?: string
   eventDate?: string
+  onRanking?: (lines: RankingLine[]) => void   // classement calculé (partage WhatsApp)
 }
 
 const supabase = createClient()
-export default function Leaderboard({ eventId, scorecardId, players, holes, eventFormat, isOwner = false, eventTitle = '', eventDate = '' }: Props) {
+export default function Leaderboard({ eventId, scorecardId, players, holes, eventFormat, isOwner = false, eventTitle = '', eventDate = '', onRanking }: Props) {
  
   const t      = useTranslations()
   const locale = useLocale()
@@ -128,6 +131,7 @@ export default function Leaderboard({ eventId, scorecardId, players, holes, even
     const withScores = built.filter(e => e.holesPlayed > 0)
     withScores.sort((a, b) => isStableford ? b.score - a.score : a.score - b.score)
     setEntries(withScores)
+    onRanking?.(withScores.map(({ name, pts, brut, net }) => ({ name, pts, brut, net })))
   }
 
   if (loading) return <div className="text-[13px] text-slate-400 py-4">{t('common.loading')}</div>
@@ -170,28 +174,27 @@ export default function Leaderboard({ eventId, scorecardId, players, holes, even
       <div className="mt-6">
         
         <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-          <table className="w-full text-[13px] border-collapse">
+          <table className="w-full text-[14px] border-collapse">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-100">
-                <th className="px-3 py-2.5 text-center w-8 text-[11px] font-semibold text-slate-500">#</th>
-                <th className="px-3 py-2.5 text-left text-[11px] font-semibold text-slate-500">{t('participants.player')}</th>
-                <th className="px-3 py-2.5 text-center text-[11px] font-semibold text-slate-500">Phcp</th>
-                <th className="px-3 py-2.5 text-center text-[11px] font-semibold text-slate-500">{t('participants.holes')}</th>
-                <th className="px-3 py-2.5 text-center text-[11px] font-semibold text-slate-500">{t('scoring.gross')}</th>
-                <th className="px-3 py-2.5 text-center text-[11px] font-bold text-slate-700">
-                  {isStableford ? t('scoring.pts') : t('scoring.net')}
-                </th>
+              <tr className="bg-slate-50 border-b border-slate-100 text-[11px] font-semibold text-slate-500">
+                <th className="px-2 py-2.5 text-center w-8">#</th>
+                <th className="px-2 py-2.5 text-left">{t('participants.player')}</th>
+                {!isStableford && <th className="px-2 py-2.5 text-center font-bold text-slate-700">{t('scoring.net')}</th>}
+                <th className={`px-2 py-2.5 text-center ${isStableford ? 'font-bold text-slate-700' : ''}`}>Stb</th>
+                <th className="px-2 py-2.5 text-center">{t('scoring.gross')}</th>
               </tr>
             </thead>
             <tbody>
               {entries.map((e, i) => (
                 <tr key={e.key} className={`border-t border-slate-100 ${i === 0 ? 'bg-amber-50/60' : 'hover:bg-slate-50'} transition-colors`}>
-                  <td className="px-3 py-2.5 text-center font-black text-slate-500">{i === 0 ? '🏆' : i + 1}</td>
-                  <td className="px-3 py-2.5 font-semibold text-slate-900">{e.name}</td>
-                  <td className="px-3 py-2.5 text-center text-slate-500">{e.phcpLabel}</td>
-                  <td className="px-3 py-2.5 text-center text-slate-500">{e.holesPlayed}</td>
-                  <td className="px-3 py-2.5 text-center text-slate-500">{e.brut || '—'}</td>
-                  <td className="px-3 py-2.5 text-center font-black text-slate-900">{e.score || '—'}</td>
+                  <td className="px-2 py-2.5 text-center font-black text-slate-500">{i === 0 ? '🏆' : i + 1}</td>
+                  <td className="px-2 py-2.5">
+                    <span className="block font-semibold text-slate-900">{e.name}</span>
+                    <span className="block text-[11px] text-slate-500">Phcp {e.phcpLabel} · {t('participants.holes')} {e.holesPlayed}</span>
+                  </td>
+                  {!isStableford && <td className="px-2 py-2.5 text-center text-[16px] font-black text-slate-900">{e.net}</td>}
+                  <td className={`px-2 py-2.5 text-center ${isStableford ? 'text-[16px] font-black text-slate-900' : 'text-slate-600'}`}>{e.pts}</td>
+                  <td className="px-2 py-2.5 text-center text-slate-500">{e.brut || '—'}</td>
                 </tr>
               ))}
             </tbody>
