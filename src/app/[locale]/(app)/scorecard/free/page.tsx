@@ -117,26 +117,6 @@ export default function FreeRoundPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Arrivée depuis « Mon Ringer » : parcours déjà choisi, retour au Ringer après enregistrement
-  const [fromRinger, setFromRinger] = useState<{ id: string; from: string; to: string } | null>(null)
-  useEffect(() => {
-    if (loading || !me) return
-    const q = new URLSearchParams(window.location.search)
-    const course = q.get('course'), ringer = q.get('ringer')
-    if (ringer) setFromRinger({ id: ringer, from: q.get('from') ?? '', to: q.get('to') ?? '' })
-    if (!course) return
-    ;(async () => {
-      const { data } = await supabase.from('courses').select('club_id').eq('id', course).single()
-      const found = clubs.find(c => c.id === data?.club_id)
-      if (!found) return
-      const { data: list } = await supabase.from('courses').select('id, course_name').eq('club_id', found.id).order('course_name')
-      setClub(found)
-      setCourses(((list ?? []) as Course[]).filter(c => playableCourseIds.has(c.id)))
-      await pickCourse(course)
-    })()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading])
-
   // ── Parcours, départs et trous d'un club / parcours ──
   async function pickClub(c: Club | null) {
     setClub(c)
@@ -210,7 +190,6 @@ export default function FreeRoundPage() {
       const { error: e3 } = await supabase.from('personal_round_scores').delete().eq('round_id', roundId).not('hole', 'in', keep)
       if (e3) throw e3
       toast.success(t('saved'))
-      if (fromRinger) { window.location.href = `/scorecard/ringer?id=${encodeURIComponent(fromRinger.id)}`; return }
       resetForm()
       await loadRounds(me.id)
     } catch {
@@ -279,8 +258,7 @@ export default function FreeRoundPage() {
 
   return (
     <div className="p-5 sm:p-6 max-w-2xl pb-28 sm:pb-8">
-      <a href={fromRinger ? `/scorecard/ringer?id=${encodeURIComponent(fromRinger.id)}` : '/scorecard'}
-        className="text-[13px] font-semibold text-[#185FA5] on-bg">← {fromRinger ? tc('ringer.backToRinger') : t('back')}</a>
+      <a href="/scorecard" className="text-[13px] font-semibold text-[#185FA5] on-bg">← {t('back')}</a>
       <h1 className="text-[22px] font-black text-slate-900 tracking-tight mt-2 mb-1">{t('title')}</h1>
       <p className="text-[13px] text-slate-700 on-bg mb-5">{t('intro')}</p>
 
@@ -349,9 +327,6 @@ export default function FreeRoundPage() {
                     <div>
                       <label className={labelClass}>{t('date')}</label>
                       <input type="date" value={playedOn} max={todayIso()} onChange={e => e.target.value && setPlayedOn(e.target.value)} className={selectClass} />
-                      {fromRinger && (playedOn < fromRinger.from || playedOn > fromRinger.to) && (
-                        <p className="text-[12px] font-semibold text-amber-700 mt-1">{tc('ringer.outOfPeriod')}</p>
-                      )}
                     </div>
                   </div>
                   <div>
