@@ -485,6 +485,11 @@ export default function RingerPage() {
             </table>
           </div>
 
+          <button type="button" onClick={save} disabled={saving || !dirty}
+            className="w-full h-14 rounded-xl bg-[#185FA5] text-white text-[17px] font-bold mb-3 disabled:bg-slate-300 disabled:text-slate-600">
+            {saving ? '…' : t('save')}
+          </button>
+
           <div className="flex flex-wrap gap-1.5 mb-4">
             {legend.map(([key, diff]) => (
               <span key={key} className={`text-[11px] font-bold rounded-md px-2 py-1 ${scoreColor(4 + diff, 4)}`}>{t(key)}</span>
@@ -505,12 +510,12 @@ export default function RingerPage() {
               <p className="text-[12px] text-slate-600">{t('gross')} {total.gross ?? '–'} · {total.count}/{holes.length}</p>
             </div>
             {dirty && (
-              <>
-                <button type="button" onClick={() => { setDraft({}); setFix(false) }} className="text-[13px] font-semibold text-slate-600">{t('cancel')}</button>
-                <button type="button" onClick={save} disabled={saving}
-                  className="h-12 px-5 rounded-xl bg-[#185FA5] text-white text-[15px] font-bold disabled:opacity-40">{saving ? '…' : t('save')}</button>
-              </>
+              <button type="button" onClick={() => { setDraft({}); setFix(false) }} className="text-[13px] font-semibold text-slate-600">{t('cancel')}</button>
             )}
+            <button type="button" onClick={save} disabled={saving || !dirty}
+              className="h-12 px-5 rounded-xl bg-[#185FA5] text-white text-[15px] font-bold disabled:bg-slate-300 disabled:text-slate-600">
+              {saving ? '…' : t('save')}
+            </button>
           </div>
         </>
       )}
