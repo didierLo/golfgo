@@ -358,13 +358,25 @@ export default function ResultsPage() {
   // ── Regroupement équipe/flight, même logique que ScorecardsPage/MyScorecardPage ──
   const assignedIds = new Set(flights.flat().map(p => p.id))
   const unassigned  = players.filter(p => !assignedIds.has(p.id))
+  // Seules les cartes qui existent (au moins un score) sont listées : une carte supprimée disparaît,
+  // et réapparaît dès qu'un score est saisi. Pour une carte d'équipe, les scores sont sous le joueur « ancre ».
+  const hasScores = (id: string) => Object.values(scores[id] ?? {}).some(v => v != null)
   const flightSections: { label: string; groups: Player[][] }[] = [
     ...flights.map((fl, i) => ({
       label: flights.length > 1 ? `Flight ${i + 1}` : '',
       groups: getTeamGroups(fl, teamFormat),
     })),
     ...(unassigned.length ? [{ label: flights.length > 0 ? t('scoring.unassigned') : '', groups: unassigned.map(p => [p]) }] : []),
-  ]
+  ].map(sec => ({ ...sec, groups: sec.groups.filter(g => g.some(p => hasScores(p.id))) }))
+   .filter(sec => sec.groups.length > 0)
+  const visibleIds = flightSections.flatMap(sec => sec.groups.flat().map(p => p.id))
+  const visibleKey = visibleIds.join('|')
+  useEffect(() => {
+    if (activePlayerId && visibleIds.includes(activePlayerId)) return
+    const next = visibleIds[0] ?? null
+    if (next !== activePlayerId) setActivePlayerId(next)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visibleKey, activePlayerId])
 
   const activeFlight = flights.find(fl => fl.some(p => p.id === activePlayerId))
     ?? (activePlayer ? [activePlayer] : [])
@@ -461,6 +473,12 @@ export default function ResultsPage() {
               <div className="text-center py-16 text-slate-500 border border-dashed border-slate-200 rounded-xl on-bg-card">
                 <div className="text-3xl mb-3">📋</div>
                 <p className="text-[14px] font-semibold">{t('results.noParticipants')}</p>
+              </div>
+            ) : visibleIds.length === 0 ? (
+              <div className="text-center py-16 text-slate-500 border border-dashed border-slate-200 rounded-xl on-bg-card">
+                <div className="text-3xl mb-3">📋</div>
+                <p className="text-[14px] font-semibold">{t('results.noScores')}</p>
+                <p className="text-[12px] mt-1">{t('results.noScoresHint')}</p>
               </div>
             ) : (
               <>

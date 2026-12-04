@@ -127,7 +127,7 @@ export default function ScorecardTable({ holes, players, scores, setScores, even
 }
 
 // ─── RunningTotals — totaux Brut / Net / Stb mis à jour au fil de la saisie ─────
-// Barre collée en bas de l'écran : reste visible pendant qu'on défile les 18 trous.
+// Barre fixe en bas de l'écran : reste visible pendant qu'on défile les 18 trous.
 
 function RunningTotals({ players, subs, bestSub, isStableford, holes, scores }: {
   players: ScoreEntrant[]
@@ -148,7 +148,9 @@ function RunningTotals({ players, subs, bestSub, isStableford, holes, scores }: 
     </div>
   )
   return (
-    <div className="sticky bottom-2 z-20 mt-3 rounded-xl border border-slate-200 bg-white/95 shadow-lg backdrop-blur px-3 py-2">
+    <>
+    <div className="h-20" aria-hidden />
+    <div className="fixed bottom-[68px] sm:bottom-4 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-1.5rem)] max-w-md print:hidden rounded-xl border border-slate-200 bg-white/95 shadow-lg backdrop-blur px-3 py-2">
       {players.map((p, i) => (
         <div key={p.id} className="flex items-center justify-between gap-2">
           <div className="text-[11px] text-slate-500 w-14 shrink-0">
@@ -168,6 +170,7 @@ function RunningTotals({ players, subs, bestSub, isStableford, holes, scores }: 
         </div>
       )}
     </div>
+    </>
   )
 }
 
