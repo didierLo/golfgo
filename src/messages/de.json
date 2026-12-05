@@ -185,6 +185,7 @@
     "newClub": "Neuer Club",
     "chooseClub2": "Platz auswählen…",
     "newCourse": "Neuer Platz",
+    "courseNameRequired": "Gib zuerst den Namen des Platzes ein (z. B. 18 Loch) und drücke dann +",
     "change": "Ändern",
     "tees": "Abschläge",
     "holes": "Löcher",

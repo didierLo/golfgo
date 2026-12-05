@@ -186,6 +186,7 @@
     "newClub": "New club",
     "chooseClub2": "Choose a course…",
     "newCourse": "New course",
+    "courseNameRequired": "Enter the course name first (e.g. 18 holes), then press +",
     "change": "Change",
     "tees": "Tees",
     "holes": "Holes",

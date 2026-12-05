@@ -186,6 +186,7 @@
     "newClub": "Nouveau club",
     "chooseClub2": "Choisir un parcours…",
     "newCourse": "Nouveau parcours",
+    "courseNameRequired": "Saisis d'abord le nom du parcours (ex. 18 trous), puis appuie sur +",
     "change": "Changer",
     "tees": "Tees",
     "holes": "Trous",

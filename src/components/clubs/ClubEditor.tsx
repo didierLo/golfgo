@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useTranslations } from 'next-intl'
@@ -47,6 +47,7 @@ export default function ClubEditor({ clubId }: { clubId: string }) {
   const [sendingDeleteRequest, setSendingDeleteRequest] = useState(false)
 
   const [newCourse, setNewCourse] = useState('')
+  const newCourseRef = useRef<HTMLInputElement>(null)
   const [newTee, setNewTee]     = useState('')
   const [newTeeData, setNewTeeData] = useState({ par_total: 72, distance_total: 0, course_rating: 72.0, slope: 120 })
 
@@ -119,9 +120,19 @@ export default function ClubEditor({ clubId }: { clubId: string }) {
   }
 
   async function handleCreateCourse() {
-    if (!newCourse.trim()) return
-    const { data } = await supabase
+    if (!newCourse.trim()) {
+      // Sans nom, le bouton + ne faisait rien : on dit quoi faire et on place le curseur
+      toast.error(t('clubs.courseNameRequired'))
+      newCourseRef.current?.focus()
+      return
+    }
+    const { data, error } = await supabase
       .from('courses').insert({ club_id: clubId, course_name: newCourse.trim() }).select().single()
+    if (error) {
+      Sentry.captureException(error)
+      toast.error(t('clubs.errorWithMessage', { message: error.message }))
+      return
+    }
     setNewCourse('')
     if (data) { setCourseId(data.id); await loadCourses(clubId) }
   }
@@ -363,7 +374,7 @@ export default function ClubEditor({ clubId }: { clubId: string }) {
         )}
 
         <div className="flex gap-2 mt-2">
-          <input value={newCourse} onChange={e => setNewCourse(e.target.value)}
+          <input ref={newCourseRef} value={newCourse} onChange={e => setNewCourse(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && handleCreateCourse()}
             placeholder={t('clubs.newCourse')} className={selectClass} />
           <button onClick={handleCreateCourse}
