@@ -359,7 +359,6 @@ export default function RingerPage() {
 
   const matches = clubQuery.trim() ? clubs.filter(c => norm(c.name).includes(norm(clubQuery.trim()))).slice(0, 30) : []
   const clubCourses = club ? playable.filter(c => c.club_id === club.id) : []
-  const legend: [string, number][] = [['albatross', -3], ['eagle', -2], ['birdie', -1], ['par', 0], ['bogey', 1], ['double', 2], ['worse', 3]]
 
   return (
     <div className="p-4 sm:p-6 max-w-2xl pb-40 sm:pb-24">
@@ -506,12 +505,6 @@ export default function RingerPage() {
             className="w-full h-14 rounded-xl bg-[#185FA5] text-white text-[17px] font-bold mb-3 disabled:bg-slate-300 disabled:text-slate-600">
             {saving ? '…' : t('save')}
           </button>
-
-          <div className="flex flex-wrap gap-1.5 mb-4">
-            {legend.map(([key, diff]) => (
-              <span key={key} className={`text-[11px] font-bold rounded-md px-2 py-1 ${scoreColor(4 + diff, 4)}`}>{t(key)}</span>
-            ))}
-          </div>
 
           {fromCard.size > 0 && <p className="text-[12px] text-slate-700 on-bg mb-3">📋 {t('fromCard')}</p>}
 

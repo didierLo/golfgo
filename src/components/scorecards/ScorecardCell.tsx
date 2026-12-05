@@ -5,6 +5,8 @@
 //   − → par - 1   |   + → par + 1   |   toucher le chiffre gris → par
 // (avant : le bouton − restait grisé tant qu'on n'avait pas appuyé sur +)
 
+import { scoreColor } from '@/lib/golf/scoring/ringerCard'
+
 type CellProps = {
   value: number | null
   defaultValue?: number
@@ -17,12 +19,14 @@ type CellProps = {
 export function ScorecardCell({ value, defaultValue, onDecrement, onIncrement, onSetDefault, readOnly = false }: CellProps) {
   const hasValue = value != null && value > 0
   const canDecrement = hasValue ? value! > 1 : (defaultValue ?? 0) > 1
+  // Mêmes couleurs que le Ringer (defaultValue = par du trou)
+  const color = hasValue && defaultValue ? scoreColor(value!, defaultValue) : 'bg-amber-100 text-slate-800'
 
   if (readOnly) {
     return (
       <div className="flex items-center justify-center">
         <span className={`w-10 text-center font-bold text-[13px] rounded-lg py-1 ${
-          hasValue ? 'bg-amber-100 text-slate-800' : 'bg-slate-50 text-slate-300'
+          hasValue ? color : 'bg-slate-50 text-slate-300'
         }`}>
           {hasValue ? value : (defaultValue ?? '·')}
         </span>
@@ -37,7 +41,7 @@ export function ScorecardCell({ value, defaultValue, onDecrement, onIncrement, o
         −
       </button>
       {hasValue ? (
-        <span className="w-10 text-center font-bold text-[13px] rounded-lg py-1 bg-amber-100 text-slate-800">
+        <span className={`w-10 text-center font-bold text-[13px] rounded-lg py-1 ${color}`}>
           {value}
         </span>
       ) : (

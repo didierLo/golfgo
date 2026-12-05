@@ -159,7 +159,9 @@ export default function HoleHistoryPage() {
                           {row ? <span className={`inline-block w-9 rounded-md py-0.5 font-black ${scoreColor(row.best, h.par)}`}>{row.best}</span> : '–'}
                         </td>
                         {history.dates.map(d => (
-                          <td key={d} className={row?.byDate[d] === row?.best ? 'font-black text-slate-900' : 'text-slate-500'}>{row?.byDate[d] ?? ''}</td>
+                          <td key={d}>
+                            {row?.byDate[d] != null && <span className={`inline-block w-9 rounded-md py-0.5 font-bold ${scoreColor(row.byDate[d], h.par)}`}>{row.byDate[d]}</span>}
+                          </td>
                         ))}
                       </tr>
                     )
