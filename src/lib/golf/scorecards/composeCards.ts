@@ -6,8 +6,9 @@ import {
 
 export type TeamFormat = 'individual' | '4bbb' | 'team2' | 'team3_4'
 
-export type CardRow    = { names: string[]; playingHcp: number }
-export type CardRefRow = { label: string }
+// whs : un index par nom, dans le même ordre que names / les noms du label
+export type CardRow    = { names: string[]; whs: number[]; playingHcp: number }
+export type CardRefRow = { label: string; whs: number[]; playingHcp: number }
 export type ComposedCard = {
   headerLabel: string
   mainRows: CardRow[]
@@ -61,18 +62,22 @@ export function getTeamGroups<T extends { id: string }>(players: T[], teamFormat
 // 1) Stroke-play / Stableford — cycle asymétrique confirmé : 1↔3, 2↔4, 3↔2, 4↔1
 const INDIVIDUAL_PARTNER = [2, 3, 1, 0]
 
+function individualRef(p: PrintPlayer, rule: HcpRule, flight: PrintPlayer[]): CardRefRow {
+  return { label: shortName(p), whs: [p.whs], playingHcp: playerHcp(p, rule, flight) }
+}
+
 function composeIndividual(players: PrintPlayer[], rule: HcpRule): ComposedCard[] {
   if (players.length !== 4) {
     return players.map((p, i) => ({
       headerLabel: fullName(p),
-      mainRows: [{ names: [shortName(p)], playingHcp: playerHcp(p, rule, players) }],
-      refRows: players.length > 1 ? [{ label: shortName(players[(i + 1) % players.length]) }] : [],
+      mainRows: [{ names: [shortName(p)], whs: [p.whs], playingHcp: playerHcp(p, rule, players) }],
+      refRows: players.length > 1 ? [individualRef(players[(i + 1) % players.length], rule, players)] : [],
     }))
   }
   return players.map((p, i) => ({
     headerLabel: fullName(p),
-    mainRows: [{ names: [shortName(p)], playingHcp: playerHcp(p, rule, players) }],
-    refRows: [{ label: shortName(players[INDIVIDUAL_PARTNER[i]]) }],
+    mainRows: [{ names: [shortName(p)], whs: [p.whs], playingHcp: playerHcp(p, rule, players) }],
+    refRows: [individualRef(players[INDIVIDUAL_PARTNER[i]], rule, players)],
   }))
 }
 
@@ -82,8 +87,8 @@ function compose4BBB(players: PrintPlayer[], rule: HcpRule, teamLabel: (n: numbe
     const other = teams[1 - idx] ?? []
     return {
       headerLabel: teamLabel(idx + 1),
-      mainRows: [a, b].map(i => ({ names: [shortName(players[i])], playingHcp: individualPlayingHcp(players[i], rule) })),
-      refRows: other.map(i => ({ label: shortName(players[i]) })),
+      mainRows: [a, b].map(i => ({ names: [shortName(players[i])], whs: [players[i].whs], playingHcp: individualPlayingHcp(players[i], rule) })),
+      refRows: other.map(i => ({ label: shortName(players[i]), whs: [players[i].whs], playingHcp: individualPlayingHcp(players[i], rule) })),
     }
   })
 }
@@ -95,15 +100,19 @@ function composeTeam2(players: PrintPlayer[], rule: HcpRule): ComposedCard[] {
     const members = [players[a], players[b]]
     return {
       headerLabel: teamLabels[idx],
-      mainRows: [{ names: members.map(shortName), playingHcp: teamPlayingHcp(members, rule) }],
-      refRows: [{ label: teamLabels[1 - idx] ?? '' }],
+      mainRows: [{ names: members.map(shortName), whs: members.map(p => p.whs), playingHcp: teamPlayingHcp(members, rule) }],
+      refRows: teams[1 - idx] ? [{
+        label: teamLabels[1 - idx],
+        whs: teams[1 - idx].map(i => players[i].whs),
+        playingHcp: teamPlayingHcp(teams[1 - idx].map(i => players[i]), rule),
+      }] : [],
     }
   })
 }
 function composeTeam34(players: PrintPlayer[], rule: HcpRule): ComposedCard[] {
   return [{
     headerLabel: players.map(shortName).join(' & '),
-    mainRows: [{ names: players.map(shortName), playingHcp: teamPlayingHcp(players, rule) }],
+    mainRows: [{ names: players.map(shortName), whs: players.map(p => p.whs), playingHcp: teamPlayingHcp(players, rule) }],
     refRows: [],
   }]
 }

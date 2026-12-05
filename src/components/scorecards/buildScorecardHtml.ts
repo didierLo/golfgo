@@ -129,13 +129,23 @@ export function buildScorecardCardsHtml(
     const totalGross = filledStrokes.reduce((s, h) => s + filled![h.hole_number], 0)
     const totalNet = filledStrokes.reduce((s, h) => s + filled![h.hole_number] - strokesReceived(filledPhcp, h.stroke_index), 0)
 
+    // Cellule joueur : nom(s) avec index WHS, puis le handicap de jeu de la carte
+    function playerCell(names: string[], whs: number[], playingHcp: number) {
+      const index = (i: number) => `WHS ${Number(whs[i] ?? 0).toLocaleString(lang, { maximumFractionDigits: 1 })}`
+      const lines = names.length === 1
+        ? `<div class="p-name">${names[0]}</div><div class="p-hcp">${index(0)} · PH ${playingHcp}</div>`
+        : names.map((n, i) => `<div class="p-line"><span class="p-name">${n}</span><span class="p-hcp">${index(i)}</span></div>`).join('')
+          + `<div class="p-hcp">PH ${playingHcp}</div>`
+      return `<td class="label-col player-label">${lines}</td>`
+    }
+
     const mainRowsHtml = card.mainRows.map(row => `
       <tr class="hcp-row">
         <td class="label-col hcp-label">HCP</td>
         ${hcpRowFor(row.playingHcp)}
       </tr>
       <tr class="score-row${row.names.length > 2 ? ' score-row-tall' : ''}">
-        <td class="label-col player-label">${row.names.map(n => `<div>${n}</div>`).join('')}</td>
+        ${playerCell(row.names, row.whs, row.playingHcp)}
         ${filled ? filledRow(row.playingHcp, 'gross') : blankRow('score-cell')}
       </tr>
       <tr class="net-row">
@@ -149,7 +159,7 @@ export function buildScorecardCardsHtml(
 
     const refRowsHtml = card.refRows.map(row => `
       <tr class="score-row">
-       <td class="label-col player-label">${row.label.split(' & ').map(n => `<div>${n}</div>`).join('')}</td>
+        ${playerCell(row.label.split(' & '), row.whs, row.playingHcp)}
         ${blankRow('score-cell')}
       </tr>
       <tr class="net-row">
@@ -168,10 +178,6 @@ export function buildScorecardCardsHtml(
     <div class="event-info">
       <div class="event-title">${eventTitle}</div>
      <div class="event-sub">${eventDate}${eventLocation ? ' · ' + eventLocation : ''}${formatName ? ' · ' + formatName : ''}</div>
-    </div>
-    <div class="player-info">
-      <div class="player-line"><strong>${card.headerLabel}</strong></div>
-      <div class="marker-line">${signerName ? `${t('scoring.markerColon')} <u>${signerName}</u>` : '&nbsp;'}</div>
     </div>
   </div>
 
@@ -261,21 +267,18 @@ export const SCORECARD_PRINT_STYLES = `
     .card { page-break-after: always; }
     .card:last-child { page-break-after: auto; }
   }
-  .card { width: 100%; padding: 4mm; display: flex; flex-direction: column; gap: 4mm; }
-  .header { display: flex; align-items: center; gap: 6mm; }
-  .logo { flex-shrink: 0; }
-  .logo-img { height: 18mm; object-fit: contain; }
-  .event-info { flex: 1; text-align: center; }
+  .card { width: 100%; padding: 4mm; display: flex; flex-direction: column; align-items: center; gap: 4mm; }
+  .header { position: relative; width: 260mm; min-height: 12mm; display: flex; align-items: center; justify-content: center; }
+  .logo { position: absolute; left: 0; top: 50%; transform: translateY(-50%); }
+  .logo-img { height: 11mm; max-width: 45mm; object-fit: contain; }
+  .event-info { text-align: center; padding: 0 48mm; }
   .event-title { font-size: 16px; font-weight: 900; color: #0F172A; text-decoration: underline; }
   .event-sub { font-size: 11px; color: #64748B; margin-top: 3px; }
-  .player-info { text-align: right; font-size: 13px; flex-shrink: 0; min-width: 240px; }
-  .player-info div { margin-bottom: 3px; }
-  .marker-line { color: #334155; }
   table { width: 260mm; border-collapse: collapse; table-layout: fixed; border: 2px solid #185FA5; }
-  .label-col { width: 22mm; }
+  .label-col { width: 38mm; }
   .hole-col  { width: 10mm; }
-  .sub-col   { width: 15mm; }
-  .tot-col   { width: 15mm; }
+  .sub-col   { width: 14mm; }
+  .tot-col   { width: 14mm; }
   .label-col { text-align: left; padding: 0 6px; font-size: 10px; font-weight: 600; color: #475569; border: 1px solid #CBD5E1; white-space: nowrap; background: #fff; }
   .hole-cell { text-align: center; border: 1px solid #CBD5E1; }
   .hole-row th, .hole-row td.label-col, .par-row td, .si-row td, .hcp-row td { height: 8mm; }
@@ -296,14 +299,18 @@ export const SCORECARD_PRINT_STYLES = `
   .tot-val { background: #DBEAFE !important; border-left: 1px solid #185FA5; font-weight: 900; }
   .hcp-row .sub-val, .hcp-row .hcp-sub { background: #D7EAC3 !important; font-weight: 700; }
   .hcp-row .tot-val, .hcp-row .hcp-tot { background: #BFDBFE !important; font-weight: 900; color: #1E40AF; }
-  .score-row .label-col.player-label { font-size: 10px; font-weight: 700; color: #0F172A; padding: 2px 6px; display: flex; flex-direction: column; justify-content: center; gap: 1px; line-height: 1.1; }
+  .score-row .label-col.player-label { color: #0F172A; padding: 1px 6px; vertical-align: middle; line-height: 1.15; overflow: hidden; }
+  .p-name { font-size: 11px; font-weight: 700; text-overflow: ellipsis; overflow: hidden; min-width: 0; }
+  .p-line { display: flex; align-items: baseline; gap: 4px; }
+  .p-line .p-hcp { flex-shrink: 0; }
+  .p-hcp { font-size: 9px; font-weight: 600; color: #475569; }
   .score-row .score-cell { background: white; }
   .net-row .net-label { font-size: 10px; font-style: italic; color: #64748B; padding: 0 6px; }
   .net-row .net-cell { background: #F8FAFC; }
   .filled-gross { font-size: 14px; font-weight: 900; }
   .filled-net, .filled-pts { font-size: 11px; color: #334155; }
   .filled-sum { font-size: 13px; font-weight: 900; color: #0F172A; }
-  .footer { display: grid; grid-template-columns: 85mm 85mm 40mm 40mm; border: 2px solid #185FA5; border-radius: 4px; overflow: hidden; width: 260mm; }
+  .footer { display: grid; grid-template-columns: 90mm 90mm 40mm 1fr; border: 2px solid #185FA5; border-radius: 4px; overflow: hidden; width: 260mm; }
   .footer-cell { height: 20mm; padding: 10px 14px; border-right: 1px solid #185FA5; }
   .footer-cell:last-child { border-right: none; }
   .footer-score { background: #F8FAFC; }
