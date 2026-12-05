@@ -18,8 +18,8 @@ type LeaderboardEntry = {
 export type RankingLine = { name: string; pts: number; brut: number; net: number }
 
 // Points / net d'un trou pour un handicap de jeu donné
-function holeResult(strokes: number, h: ScoringHole, phcp: number) {
-  const recv = strokesReceived(phcp, h.stroke_index)
+function holeResult(strokes: number, h: ScoringHole, phcp: number, card: ScoringHole[]) {
+  const recv = strokesReceived(phcp, h.stroke_index, card)
   return { net: strokes - recv, pts: getStablefordPoints(strokes, h.par, recv) }
 }
 
@@ -80,7 +80,7 @@ export default function Leaderboard({ eventId, scorecardId, players, holes, even
       let net = 0, pts = 0, played = 0
       holes.forEach(h => {
         const st = scoreOf(p.id, h.hole_number); if (st == null) return
-        const r = holeResult(st, h, phcp); net += r.net; pts += r.pts; played++
+        const r = holeResult(st, h, phcp, holes); net += r.net; pts += r.pts; played++
       })
       built.push({ key: p.id, name: fullName(p), phcpLabel: String(phcp), holesPlayed: played,
         brut: getBrutTotal(p.id, scores, holes), net, pts, score: isStableford ? pts : net })
@@ -93,7 +93,7 @@ export default function Leaderboard({ eventId, scorecardId, players, holes, even
       holes.forEach(h => {
         const results = pair.map((p, i) => {
           const st = scoreOf(p.id, h.hole_number)
-          return st == null ? null : { st, ...holeResult(st, h, phcps[i]) }
+          return st == null ? null : { st, ...holeResult(st, h, phcps[i], holes) }
         }).filter(Boolean) as { st: number; net: number; pts: number }[]
         if (!results.length) return
         played++
@@ -112,7 +112,7 @@ export default function Leaderboard({ eventId, scorecardId, players, holes, even
       let net = 0, pts = 0, played = 0
       holes.forEach(h => {
         const st = scoreOf(anchor.id, h.hole_number); if (st == null) return
-        const r = holeResult(st, h, phcp); net += r.net; pts += r.pts; played++
+        const r = holeResult(st, h, phcp, holes); net += r.net; pts += r.pts; played++
       })
       built.push({ key: group.map(p => p.id).join('-'), name: group.map(fullName).join(' & '), phcpLabel: String(phcp),
         holesPlayed: played, brut: getBrutTotal(anchor.id, scores, holes), net, pts, score: isStableford ? pts : net })

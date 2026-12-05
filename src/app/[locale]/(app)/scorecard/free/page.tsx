@@ -282,7 +282,7 @@ export default function FreeRoundPage() {
     for (const s of r.personal_round_scores) {
       gross += s.strokes
       const h = hs.find(x => x.hole_number === s.hole)
-      if (h) pts += getStablefordPoints(s.strokes, h.par, strokesReceived(r.playing_handicap ?? 0, h.stroke_index))
+      if (h) pts += getStablefordPoints(s.strokes, h.par, strokesReceived(r.playing_handicap ?? 0, h.stroke_index, hs))
     }
     return { gross, pts, count: r.personal_round_scores.length }
   }

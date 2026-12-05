@@ -39,7 +39,7 @@ export default function FreeCardBar({ card, courseId, teeId, playedOn, disabled 
   function whatsApp() {
     let gross = 0, net = 0, pts = 0
     for (const h of played) {
-      const s = card.scores[h.hole_number], r = strokesReceived(card.phcp, h.stroke_index)
+      const s = card.scores[h.hole_number], r = strokesReceived(card.phcp, h.stroke_index, card.holes)
       gross += s; net += s - r; pts += getStablefordPoints(s, h.par, r)
     }
     const lines = [

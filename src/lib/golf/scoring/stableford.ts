@@ -16,15 +16,24 @@ export type ScoringScore = {
 
 /**
  * Strokes received by a player on a specific hole.
- * phcp=18 → 1 stroke per hole
- * phcp=20 → 1 stroke per hole + 1 extra on holes SI ≤ 2
- * phcp=36 → 2 strokes per hole
+ * `card` = tous les trous du parcours (jamais seulement l'aller ou le retour).
+ *
+ * Parcours 18 trous : phcp=18 → 1 coup par trou ; phcp=20 → +1 sur les SI 1 et 2.
+ * Parcours 9 trous  : les coups se répartissent sur 9 trous, dans l'ordre des index
+ * du parcours (qu'ils soient notés 1–9 ou 1, 3, 5… 17).
  */
-export function strokesReceived(phcp: number, strokeIndex: number): number {
+export function strokesReceived(
+  phcp: number,
+  strokeIndex: number,
+  card: ReadonlyArray<{ stroke_index: number }>
+): number {
   if (phcp <= 0) return 0
-  const full = Math.floor(phcp / 18)
-  const remainder = phcp % 18
-  return full + (strokeIndex <= remainder ? 1 : 0)
+  const nine = card.length === 9
+  const size = nine ? 9 : 18
+  const rank = nine ? 1 + card.filter(h => h.stroke_index < strokeIndex).length : strokeIndex
+  const full = Math.floor(phcp / size)
+  const remainder = phcp % size
+  return full + (rank <= remainder ? 1 : 0)
 }
 
 /**
@@ -53,7 +62,7 @@ export function getStablefordTotal(
   return holes.reduce((total, h) => {
     const score = scores.find(s => s.player_id === playerId && s.hole === h.hole_number)
     if (!score) return total
-    const recv = strokesReceived(phcp, h.stroke_index)
+    const recv = strokesReceived(phcp, h.stroke_index, holes)
     return total + getStablefordPoints(score.strokes, h.par, recv)
   }, 0)
 }
@@ -84,9 +93,29 @@ export function getNetTotal(
   return holes.reduce((total, h) => {
     const score = scores.find(s => s.player_id === playerId && s.hole === h.hole_number)
     if (!score) return total
-    const recv = strokesReceived(phcp, h.stroke_index)
+    const recv = strokesReceived(phcp, h.stroke_index, holes)
     return total + (score.strokes - recv)
   }, 0)
+}
+
+/**
+ * Handicap de parcours NON arrondi (WHS 6.1).
+ *
+ * Départ 9 trous (par < 45) : moitié de l'index (arrondie au dixième), slope,
+ * puis SSS 9 trous − par 9 trous. Certaines fiches donnent la SSS sur 18 trous
+ * pour un par de 9 trous (ex. 57,9 pour un par 27) : elle est alors divisée par 2.
+ */
+export function rawCourseHandicap(
+  whs: number,
+  slope: number,
+  courseRating: number,
+  parTotal: number
+): number {
+  const nine = parTotal > 0 && parTotal < 45
+  if (!nine) return whs * (slope / 113) + courseRating - parTotal
+  const halfIndex = Math.round(whs * 5) / 10
+  const rating = courseRating >= 45 ? courseRating / 2 : courseRating
+  return halfIndex * (slope / 113) + rating - parTotal
 }
 
 /**
@@ -98,5 +127,5 @@ export function computePhcp(
   courseRating: number,
   parTotal: number
 ): number {
-  return Math.round(whs * (slope / 113) + courseRating - parTotal)
+  return Math.round(rawCourseHandicap(whs, slope, courseRating, parTotal))
 }

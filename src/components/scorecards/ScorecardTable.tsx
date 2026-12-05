@@ -24,20 +24,20 @@ type Props = {
   lockedIds?: string[]
 }
 
-function holeValues(player: ScoreEntrant, hole: Hole, scores: ScoreMap) {
+function holeValues(player: ScoreEntrant, hole: Hole, scores: ScoreMap, card: Hole[]) {
   const brut = scores[player.id]?.[hole.hole_number] ?? null
   if (brut == null) return { brut: null as number | null, net: null as number | null, pts: null as number | null }
-  const recv = strokesReceived(player.phcp, hole.stroke_index)
+  const recv = strokesReceived(player.phcp, hole.stroke_index, card)
   const net  = brut - recv
   const pts  = getStablefordPoints(brut, hole.par, recv)
   return { brut, net, pts }
 }
 
-function subtotals(holesList: Hole[], player: ScoreEntrant, scores: ScoreMap) {
+function subtotals(holesList: Hole[], player: ScoreEntrant, scores: ScoreMap, card: Hole[]) {
   let parSum = 0, brutSum = 0, netSum = 0, ptsSum = 0, count = 0
   holesList.forEach(h => {
     parSum += h.par
-    const { brut, net, pts } = holeValues(player, h, scores)
+    const { brut, net, pts } = holeValues(player, h, scores, card)
     if (brut != null) { brutSum += brut; netSum += net!; ptsSum += pts!; count++ }
   })
   return { parSum, brutSum: count ? brutSum : null, netSum: count ? netSum : null, ptsSum: count ? ptsSum : null }
@@ -45,11 +45,11 @@ function subtotals(holesList: Hole[], player: ScoreEntrant, scores: ScoreMap) {
 
 // Sous-total "meilleure balle" (4BBB) : le meilleur des 2 scores du trou
 // (Stb le plus haut en stableford, Net le plus bas en stroke-play)
-function bestBallSubtotal(holesList: Hole[], players: ScoreEntrant[], scores: ScoreMap, isStableford: boolean) {
+function bestBallSubtotal(holesList: Hole[], players: ScoreEntrant[], scores: ScoreMap, isStableford: boolean, card: Hole[]) {
   let parSum = 0, sum = 0, count = 0
   holesList.forEach(h => {
     parSum += h.par
-    const vals = players.map(p => holeValues(p, h, scores)).filter(v => v.brut != null)
+    const vals = players.map(p => holeValues(p, h, scores, card)).filter(v => v.brut != null)
     if (!vals.length) return
     const best = isStableford ? Math.max(...vals.map(v => v.pts!)) : Math.min(...vals.map(v => v.net!))
     sum += best; count++
@@ -76,13 +76,13 @@ export default function ScorecardTable({ holes, players, scores, setScores, even
   }
 
   const subs = useMemo(() => players.map(p => ({
-    out: subtotals(front9, p, scores), in: subtotals(back9, p, scores), tot: subtotals(holes, p, scores),
+    out: subtotals(front9, p, scores, holes), in: subtotals(back9, p, scores, holes), tot: subtotals(holes, p, scores, holes),
   })), [front9, back9, holes, players, scores])
 
   const bestSubs = useMemo(() => isPair ? {
-    out: bestBallSubtotal(front9, players, scores, isStableford),
-    in:  bestBallSubtotal(back9, players, scores, isStableford),
-    tot: bestBallSubtotal(holes, players, scores, isStableford),
+    out: bestBallSubtotal(front9, players, scores, isStableford, holes),
+    in:  bestBallSubtotal(back9, players, scores, isStableford, holes),
+    tot: bestBallSubtotal(holes, players, scores, isStableford, holes),
   } : null, [isPair, front9, back9, holes, players, scores, isStableford])
 
   return (
@@ -104,13 +104,13 @@ export default function ScorecardTable({ holes, players, scores, setScores, even
         </thead>
         <tbody>
           {front9.map(h => (
-            <HoleBlock key={h.hole_number} h={h} players={players} scores={scores}
+            <HoleBlock key={h.hole_number} h={h} card={holes} players={players} scores={scores}
               onUpdate={updateScore} isStableford={isStableford} readOnly={readOnly} locked={locked} />
           ))}
           <SubtotalBlock label="OUT" players={players} subs={subs.map(s => s.out)} bestSub={bestSubs?.out}
             isStableford={isStableford} count={front9.length} />
           {back9.map(h => (
-            <HoleBlock key={h.hole_number} h={h} players={players} scores={scores}
+            <HoleBlock key={h.hole_number} h={h} card={holes} players={players} scores={scores}
               onUpdate={updateScore} isStableford={isStableford} readOnly={readOnly} locked={locked} />
           ))}
           <SubtotalBlock label="IN" players={players} subs={subs.map(s => s.in)} bestSub={bestSubs?.in}
@@ -177,6 +177,7 @@ function RunningTotals({ players, subs, bestSub, isStableford, holes, scores }: 
 // ─── HoleBlock — 1 ligne (individuel / carte d'équipe partagée) ou 2 lignes (4BBB) ──
 
 type HoleBlockProps = {
+  card: Hole[]          // tous les trous du parcours (répartition des coups reçus)
   h: Hole
   players: ScoreEntrant[]
   scores: ScoreMap
@@ -186,8 +187,8 @@ type HoleBlockProps = {
   locked: Set<string>
 }
 
-function HoleBlock({ h, players, scores, onUpdate, isStableford, readOnly, locked }: HoleBlockProps) {
-  const rows = players.map(p => ({ player: p, ...holeValues(p, h, scores) }))
+function HoleBlock({ h, card, players, scores, onUpdate, isStableford, readOnly, locked }: HoleBlockProps) {
+  const rows = players.map(p => ({ player: p, ...holeValues(p, h, scores, card) }))
   const isPair = players.length === 2
   const bothEntered = isPair && rows[0].brut != null && rows[1].brut != null
   const bestIdx = isPair
@@ -199,7 +200,7 @@ function HoleBlock({ h, players, scores, onUpdate, isStableford, readOnly, locke
   return (
     <>
       {rows.map((row, i) => {
-        const recv = strokesReceived(row.player.phcp, h.stroke_index)
+        const recv = strokesReceived(row.player.phcp, h.stroke_index, card)
         const isWinner = isPair && bothEntered && i === bestIdx
         return (
           <tr key={row.player.id}

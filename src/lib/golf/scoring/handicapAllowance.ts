@@ -15,6 +15,7 @@
 // Les coefficients s'appliquent au handicap de parcours NON arrondi (WHS 6.1b), puis on arrondit.
 
 import type { TeeInfo } from '@/components/scorecards/scorecard-types'
+import { rawCourseHandicap } from './stableford'
 
 export type HcpRule = { allowances: number[]; matchPlay: boolean }
 
@@ -47,7 +48,7 @@ type HcpSource = { phcp: number; whs?: number | null; tee?: TeeInfo | null }
 /** Handicap de parcours non arrondi si le départ est connu, sinon le handicap déjà calculé. */
 export function courseHandicap(p: HcpSource): number {
   if (p.tee && p.whs != null) {
-    return p.whs * (p.tee.slope / 113) + p.tee.course_rating - p.tee.par_total
+    return rawCourseHandicap(p.whs, p.tee.slope, p.tee.course_rating, p.tee.par_total)
   }
   return p.phcp
 }

@@ -43,7 +43,7 @@ export function buildScorecardCardsHtml(
   const totalPar = frontPar + backPar
 
   function recv(playingHcp: number, set: Hole[]) {
-    return set.reduce((s, h) => s + strokesReceived(playingHcp, h.stroke_index), 0)
+    return set.reduce((s, h) => s + strokesReceived(playingHcp, h.stroke_index, holes), 0)
   }
 
   const composed: ComposedCard[] = composeCards(players, teamFormat, hcpRule, n => t('scoring.team', { n }))
@@ -78,12 +78,12 @@ export function buildScorecardCardsHtml(
     function hcpRowFor(playingHcp: number) {
       return [
         ...front9.map(h => {
-          const r = strokesReceived(playingHcp, h.stroke_index)
+          const r = strokesReceived(playingHcp, h.stroke_index, holes)
           return `<td class="hole-cell hcp-cell">${r > 0 ? '*'.repeat(r) : '·'}</td>`
         }),
         `<td class="hole-cell hcp-sub">${recv(playingHcp, front9)}</td>`,
         ...back9.map(h => {
-          const r = strokesReceived(playingHcp, h.stroke_index)
+          const r = strokesReceived(playingHcp, h.stroke_index, holes)
           return `<td class="hole-cell hcp-cell">${r > 0 ? '*'.repeat(r) : '·'}</td>`
         }),
         `<td class="hole-cell hcp-sub">${recv(playingHcp, back9)}</td>`,
@@ -106,7 +106,7 @@ export function buildScorecardCardsHtml(
       const value = (h: Hole) => {
         const s = filled?.[h.hole_number]
         if (!s) return null
-        const r = strokesReceived(playingHcp, h.stroke_index)
+        const r = strokesReceived(playingHcp, h.stroke_index, holes)
         return kind === 'gross' ? s : kind === 'net' ? s - r : getStablefordPoints(s, h.par, r)
       }
       const cell = (h: Hole) => {
@@ -127,7 +127,7 @@ export function buildScorecardCardsHtml(
     const filledPhcp = card.mainRows[0]?.playingHcp ?? 0
     const filledStrokes = holes.filter(h => filled?.[h.hole_number])
     const totalGross = filledStrokes.reduce((s, h) => s + filled![h.hole_number], 0)
-    const totalNet = filledStrokes.reduce((s, h) => s + filled![h.hole_number] - strokesReceived(filledPhcp, h.stroke_index), 0)
+    const totalNet = filledStrokes.reduce((s, h) => s + filled![h.hole_number] - strokesReceived(filledPhcp, h.stroke_index, holes), 0)
 
     // Cellule joueur : nom(s) avec index WHS, puis le handicap de jeu de la carte
     function playerCell(names: string[], whs: number[], playingHcp: number) {

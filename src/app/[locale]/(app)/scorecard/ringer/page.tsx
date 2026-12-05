@@ -293,7 +293,7 @@ export default function RingerPage() {
       const v = effective(saved, draft, h.hole_number, playDate)
       if (!v) continue
       gross += v.s; count++
-      pts += getStablefordPoints(v.s, h.par, strokesReceived(phcp, h.stroke_index))
+      pts += getStablefordPoints(v.s, h.par, strokesReceived(phcp, h.stroke_index, holes))
     }
     return { par, gross: count ? gross : null, pts, count }
   }
@@ -338,7 +338,7 @@ export default function RingerPage() {
               onClick={() => setDraft(d => applyStep(saved, d, n, h.par, +1, fix))}>+</button>
           </div>
         </td>
-        <td className="font-black text-[#185FA5] text-[15px]">{v ? getStablefordPoints(v.s, h.par, strokesReceived(phcp, h.stroke_index)) : '–'}</td>
+        <td className="font-black text-[#185FA5] text-[15px]">{v ? getStablefordPoints(v.s, h.par, strokesReceived(phcp, h.stroke_index, holes)) : '–'}</td>
         <td className="text-[12px] text-slate-600">
           {!v ? '–' : fix && !locked ? (
             <span className="flex items-center justify-center gap-1">
