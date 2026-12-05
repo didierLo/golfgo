@@ -1862,7 +1862,7 @@
   "freeRound": {
     "open": "Runde außerhalb eines Events",
     "title": "Runde außerhalb eines Events",
-    "intro": "Erfassen Sie eine Runde außerhalb eines GolfGo-Events. Nur Sie sehen sie, außer Sie zählen sie für Ihren Ringer-Score.",
+    "intro": "Erfassen Sie eine Runde außerhalb eines GolfGo-Events. Nur Sie sehen Ihre Karten.",
     "newRound": "Neue Runde",
     "editRound": "Runde bearbeiten",
     "club": "Club",
@@ -2030,7 +2030,7 @@
     "worse": "Mehr",
     "history": "Mein Verlauf je Loch",
     "count": "Für meinen Ringer-Score zählen",
-    "countHint": "Eine gezählte Karte ist auch für die Admins Ihrer Gruppe sichtbar.",
+    "countHint": "Ihre Admins sehen die besten Ergebnisse Ihres Ringers, nie Ihre Karten.",
     "countOutside": "Datum außerhalb des Ringer-Zeitraums: Diese Karte zählt nicht.",
     "fromCard": "Ergebnis von einer Karte außerhalb eines Events (dort korrigieren)."
   },

@@ -1859,7 +1859,7 @@
   "freeRound": {
     "open": "Kaart buiten een evenement",
     "title": "Kaart buiten een evenement",
-    "intro": "Voer een ronde in die buiten een GolfGo-evenement is gespeeld. Alleen u ziet ze, tenzij u ze laat meetellen voor uw Ringerscore.",
+    "intro": "Voer een ronde in die buiten een GolfGo-evenement is gespeeld. Alleen u ziet uw kaarten.",
     "newRound": "Nieuwe kaart",
     "editRound": "Kaart wijzigen",
     "club": "Club",
@@ -2027,7 +2027,7 @@
     "worse": "Meer",
     "history": "Mijn historiek per hole",
     "count": "Meetellen voor mijn Ringerscore",
-    "countHint": "Een meegetelde kaart is ook zichtbaar voor de beheerders van uw groep.",
+    "countHint": "Uw beheerders zien de beste scores van uw Ringer, nooit uw kaarten.",
     "countOutside": "Datum buiten de Ringerperiode: deze kaart telt niet mee.",
     "fromCard": "Score van een kaart buiten een evenement (op die kaart te verbeteren)."
   },

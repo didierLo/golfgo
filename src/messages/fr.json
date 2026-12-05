@@ -1860,7 +1860,7 @@
   "freeRound": {
     "open": "Carte hors événement",
     "title": "Carte hors événement",
-    "intro": "Encodez une partie jouée en dehors d'un événement GolfGo. Elle n'est visible que par vous, sauf si vous la comptez pour votre Ringer Score.",
+    "intro": "Encodez une partie jouée en dehors d'un événement GolfGo. Vos cartes ne sont visibles que par vous.",
     "newRound": "Nouvelle carte",
     "editRound": "Modifier la carte",
     "club": "Club",
@@ -2028,7 +2028,7 @@
     "worse": "Au-delà",
     "history": "Mon historique par trou",
     "count": "Compter pour mon Ringer Score",
-    "countHint": "Une carte comptée est aussi visible par les admins de votre groupe.",
+    "countHint": "Vos admins voient les meilleurs scores de votre Ringer, jamais vos cartes.",
     "countOutside": "Date hors de la période du Ringer : la carte ne sera pas comptée.",
     "fromCard": "Score venant d'une carte hors événement (à corriger sur cette carte)."
   },

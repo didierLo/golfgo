@@ -159,7 +159,7 @@ export default function RingerPage() {
     setRounds([])
     if (!ringer) return
     let cancelled = false
-    loadRingerRounds(ringer)
+    loadRingerRounds(ringer, people[0]?.id ?? '')
       .then(list => { if (!cancelled) setRounds(list) })
       .catch(e => { Sentry.captureException(e); if (!cancelled) toast.error(t('loadError')) })
     return () => { cancelled = true }

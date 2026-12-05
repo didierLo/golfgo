@@ -16,7 +16,7 @@ const supabase = createClient()
 type Hole = { hole_number: number; par: number }
 type Source = {
   key: string; course_id: string; label: string
-  ringer?: { player_id: string; course_id: string; start_date: string; end_date: string; holes: SavedHoles }
+  ringer?: { id: string; player_id: string; course_id: string; start_date: string; end_date: string; holes: SavedHoles }
 }
 
 export default function HoleHistoryPage() {
@@ -90,7 +90,7 @@ export default function HoleHistoryPage() {
         const { data: h, error: e } = await supabase.from('course_holes').select('hole_number, par').eq('course_id', source.course_id).order('hole_number')
         if (e) throw e
         let list: RingerRound[]
-        if (source.ringer) list = await loadRingerRounds(source.ringer)
+        if (source.ringer) list = await loadRingerRounds(source.ringer, myId)
         else {
           const { data, error: e2 } = await supabase.from('personal_rounds')
             .select('played_on, personal_round_scores(hole, strokes)').eq('player_id', myId).eq('course_id', source.course_id)
