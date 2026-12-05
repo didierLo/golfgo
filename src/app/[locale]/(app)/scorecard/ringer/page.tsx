@@ -326,7 +326,7 @@ export default function RingerPage() {
           {!v ? '–' : fix ? (
             <span className="flex items-center justify-center gap-1">
               <input type="date" value={v.d} max={todayIso()} className="w-[7.2rem] border border-slate-200 rounded-md bg-white px-1 py-1"
-                onChange={e => e.target.value && setDraft(d => ({ ...d, [n]: { s: v.s, d: e.target.value } }))} />
+                onChange={e => e.target.value && setDraft(d => ({ ...d, [n]: { ...d[n], s: v.s, d: e.target.value } }))} />
               <button type="button" aria-label={`${t('clearHole')} ${n}`} className="text-red-600 font-black px-1"
                 onClick={() => setDraft(d => {
                   const next = { ...d }

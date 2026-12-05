@@ -7,9 +7,12 @@
 export type SavedHole = { s: number; d: string }
 export type SavedHoles = Record<string, SavedHole>
 // d absent = « date de la partie » ; null = trou effacé (mode correction)
-export type Draft = Record<number, { s: number; d?: string } | null>
+// fresh = trou effacé puis réencodé : l'ancien score et son ancienne date ne comptent plus
+export type Draft = Record<number, { s: number; d?: string; fresh?: boolean } | null>
 
 const MAX_STROKES = 20
+
+const isErased = (draft: Draft, hole: number) => hole in draft && (draft[hole] === null || !!draft[hole]?.fresh)
 
 export function effective(saved: SavedHoles, draft: Draft, hole: number, playDate: string): SavedHole | null {
   if (!(hole in draft)) return saved[hole] ?? null
@@ -18,7 +21,7 @@ export function effective(saved: SavedHoles, draft: Draft, hole: number, playDat
 }
 
 export function canIncrease(saved: SavedHoles, draft: Draft, hole: number, fix: boolean): boolean {
-  const before = saved[hole]
+  const before = isErased(draft, hole) ? undefined : saved[hole]
   const cur = hole in draft ? draft[hole] : before
   if (cur && cur.s >= MAX_STROKES) return false
   if (!before || fix) return true
@@ -28,7 +31,8 @@ export function canIncrease(saved: SavedHoles, draft: Draft, hole: number, fix: 
 /** delta = -1, +1, ou 0 (toucher le par grisé d'un trou vide). */
 export function applyStep(saved: SavedHoles, draft: Draft, hole: number, par: number, delta: number, fix: boolean): Draft {
   if (delta > 0 && !canIncrease(saved, draft, hole, fix)) return draft
-  const before = saved[hole]
+  const fresh = isErased(draft, hole)
+  const before = fresh ? undefined : saved[hole]
   const cur = hole in draft ? draft[hole] : before
   const s = Math.min(MAX_STROKES, Math.max(1, (cur?.s ?? par) + delta))
   if (cur && s === cur.s) return draft
@@ -36,7 +40,7 @@ export function applyStep(saved: SavedHoles, draft: Draft, hole: number, par: nu
   const keptDate = fix ? (draft[hole]?.d ?? before?.d) : undefined
   // revenu au score enregistré (ou au-dessus, hors correction) : plus de changement sur ce trou
   if (before && (fix ? s === before.s && keptDate === before.d : s >= before.s)) delete next[hole]
-  else next[hole] = keptDate ? { s, d: keptDate } : { s }
+  else next[hole] = { s, ...(keptDate ? { d: keptDate } : {}), ...(fresh ? { fresh } : {}) }
   return next
 }
 
