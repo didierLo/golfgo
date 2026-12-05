@@ -1860,7 +1860,7 @@
   "freeRound": {
     "open": "Carte hors événement",
     "title": "Carte hors événement",
-    "intro": "Encodez une partie jouée en dehors d'un événement GolfGo. Elle n'est visible que par vous.",
+    "intro": "Encodez une partie jouée en dehors d'un événement GolfGo. Elle n'est visible que par vous, sauf si vous la comptez pour votre Ringer Score.",
     "newRound": "Nouvelle carte",
     "editRound": "Modifier la carte",
     "club": "Club",
@@ -2025,6 +2025,19 @@
     "par": "Par",
     "bogey": "Bogey",
     "double": "Double",
-    "worse": "Au-delà"
+    "worse": "Au-delà",
+    "history": "Mon historique par trou",
+    "count": "Compter pour mon Ringer Score",
+    "countHint": "Une carte comptée est aussi visible par les admins de votre groupe.",
+    "countOutside": "Date hors de la période du Ringer : la carte ne sera pas comptée.",
+    "fromCard": "Score venant d'une carte hors événement (à corriger sur cette carte)."
+  },
+  "history": {
+    "title": "Mon historique par trou",
+    "back": "Retour",
+    "best": "Meilleur",
+    "empty": "Aucun score pour le moment.",
+    "hint": "Faites glisser le tableau pour voir les dates plus anciennes.",
+    "loadError": "Impossible de charger l'historique. Réessayez."
   }
 }

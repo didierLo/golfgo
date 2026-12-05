@@ -4,7 +4,9 @@
 //   - trou déjà noté : seul − est actif (amélioration, nouvelle date) ; + ne sert qu'à revenir en arrière ;
 //   - mode correction : tout est modifiable et la date d'origine est conservée.
 
-export type SavedHole = { s: number; d: string }
+// h = anciens meilleurs scores remplacés (historique par trou)
+export type SavedHole = { s: number; d: string; h?: { s: number; d: string }[] }
+export type RingerRound = { date: string; holes: Record<number, number> }
 export type SavedHoles = Record<string, SavedHole>
 // d absent = « date de la partie » ; null = trou effacé (mode correction)
 // fresh = trou effacé puis réencodé : l'ancien score et son ancienne date ne comptent plus
@@ -48,10 +50,45 @@ export function mergeDraft(saved: SavedHoles, draft: Draft, playDate: string): S
   const out: SavedHoles = { ...saved }
   for (const key of Object.keys(draft)) {
     const value = draft[Number(key)]
-    if (value) out[key] = { s: value.s, d: value.d ?? playDate }
-    else delete out[key]
+    if (!value) { delete out[key]; continue }
+    const old = value.fresh ? undefined : saved[key]
+    // amélioration (date non reprise) : l'ancien score entre dans l'historique ; correction : il est remplacé
+    const improved = !!old && value.d === undefined && value.s < old.s
+    const h = improved ? [...(old.h ?? []), { s: old.s, d: old.d }] : old?.h
+    out[key] = { s: value.s, d: value.d ?? playDate, ...(h?.length ? { h } : {}) }
   }
   return out
+}
+
+/** Ce qu'affiche la carte : le meilleur entre la saisie directe et les cartes comptées (à égalité, la plus ancienne). */
+export function combineHoles(manual: SavedHoles, rounds: RingerRound[]) {
+  const holes: SavedHoles = { ...manual }
+  const fromCard = new Set<number>()
+  for (const r of rounds) {
+    for (const [key, s] of Object.entries(r.holes)) {
+      const cur = holes[key]
+      if (!cur || s < cur.s || (s === cur.s && r.date < cur.d)) {
+        holes[key] = { s, d: r.date }
+        fromCard.add(Number(key))
+      }
+    }
+  }
+  return { holes, fromCard }
+}
+
+/** Historique par trou : un score par date (le meilleur du jour), dates les plus récentes d'abord. */
+export function holeHistory(manual: SavedHoles, rounds: RingerRound[]) {
+  const rows: Record<number, { best: number; byDate: Record<string, number> }> = {}
+  const dates = new Set<string>()
+  const add = (hole: number, date: string, s: number) => {
+    const row = (rows[hole] ??= { best: s, byDate: {} })
+    row.best = Math.min(row.best, s)
+    row.byDate[date] = Math.min(row.byDate[date] ?? s, s)
+    dates.add(date)
+  }
+  for (const [key, v] of Object.entries(manual)) for (const x of [...(v.h ?? []), v]) add(Number(key), x.d, x.s)
+  for (const r of rounds) for (const [key, s] of Object.entries(r.holes)) add(Number(key), r.date, s)
+  return { dates: [...dates].sort().reverse(), rows }
 }
 
 export function scoreColor(strokes: number, par: number): string {

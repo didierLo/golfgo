@@ -1859,7 +1859,7 @@
   "freeRound": {
     "open": "Kaart buiten een evenement",
     "title": "Kaart buiten een evenement",
-    "intro": "Voer een ronde in die u buiten een GolfGo-evenement hebt gespeeld. Alleen u kunt ze zien.",
+    "intro": "Voer een ronde in die buiten een GolfGo-evenement is gespeeld. Alleen u ziet ze, tenzij u ze laat meetellen voor uw Ringerscore.",
     "newRound": "Nieuwe kaart",
     "editRound": "Kaart wijzigen",
     "club": "Club",
@@ -2024,6 +2024,19 @@
     "par": "Par",
     "bogey": "Bogey",
     "double": "Dubbel",
-    "worse": "Meer"
+    "worse": "Meer",
+    "history": "Mijn historiek per hole",
+    "count": "Meetellen voor mijn Ringerscore",
+    "countHint": "Een meegetelde kaart is ook zichtbaar voor de beheerders van uw groep.",
+    "countOutside": "Datum buiten de Ringerperiode: deze kaart telt niet mee.",
+    "fromCard": "Score van een kaart buiten een evenement (op die kaart te verbeteren)."
+  },
+  "history": {
+    "title": "Mijn historiek per hole",
+    "back": "Terug",
+    "best": "Beste",
+    "empty": "Nog geen score.",
+    "hint": "Veeg over de tabel om oudere datums te zien.",
+    "loadError": "De historiek kon niet worden geladen. Probeer opnieuw."
   }
 }

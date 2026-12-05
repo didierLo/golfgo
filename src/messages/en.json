@@ -1862,7 +1862,7 @@
   "freeRound": {
     "open": "Round outside an event",
     "title": "Round outside an event",
-    "intro": "Enter a round you played outside a GolfGo event. Only you can see it.",
+    "intro": "Enter a round played outside a GolfGo event. Only you can see it, unless you count it for your Ringer Score.",
     "newRound": "New round",
     "editRound": "Edit round",
     "club": "Club",
@@ -2027,6 +2027,19 @@
     "par": "Par",
     "bogey": "Bogey",
     "double": "Double",
-    "worse": "Worse"
+    "worse": "Worse",
+    "history": "My history by hole",
+    "count": "Count for my Ringer Score",
+    "countHint": "A counted card is also visible to your group admins.",
+    "countOutside": "Date outside the Ringer period: this card will not count.",
+    "fromCard": "Score from a card outside events (fix it on that card)."
+  },
+  "history": {
+    "title": "My history by hole",
+    "back": "Back",
+    "best": "Best",
+    "empty": "No score yet.",
+    "hint": "Swipe the table to see older dates.",
+    "loadError": "Could not load the history. Please try again."
   }
 }

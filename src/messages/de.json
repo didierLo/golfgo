@@ -1862,7 +1862,7 @@
   "freeRound": {
     "open": "Runde außerhalb eines Events",
     "title": "Runde außerhalb eines Events",
-    "intro": "Erfassen Sie eine Runde, die Sie außerhalb eines GolfGo-Events gespielt haben. Nur Sie können sie sehen.",
+    "intro": "Erfassen Sie eine Runde außerhalb eines GolfGo-Events. Nur Sie sehen sie, außer Sie zählen sie für Ihren Ringer-Score.",
     "newRound": "Neue Runde",
     "editRound": "Runde bearbeiten",
     "club": "Club",
@@ -2027,6 +2027,19 @@
     "par": "Par",
     "bogey": "Bogey",
     "double": "Doppel",
-    "worse": "Mehr"
+    "worse": "Mehr",
+    "history": "Mein Verlauf je Loch",
+    "count": "Für meinen Ringer-Score zählen",
+    "countHint": "Eine gezählte Karte ist auch für die Admins Ihrer Gruppe sichtbar.",
+    "countOutside": "Datum außerhalb des Ringer-Zeitraums: Diese Karte zählt nicht.",
+    "fromCard": "Ergebnis von einer Karte außerhalb eines Events (dort korrigieren)."
+  },
+  "history": {
+    "title": "Mein Verlauf je Loch",
+    "back": "Zurück",
+    "best": "Beste",
+    "empty": "Noch kein Ergebnis.",
+    "hint": "Wischen Sie über die Tabelle, um ältere Daten zu sehen.",
+    "loadError": "Verlauf konnte nicht geladen werden. Bitte erneut versuchen."
   }
 }

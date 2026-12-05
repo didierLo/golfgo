@@ -23,6 +23,7 @@ type SavedRound = {
   playing_handicap: number | null
   tee_id: string | null
   course_id: string
+  count_ringer: boolean
   courses: { id: string; course_name: string | null; club_id: string; clubs: { name: string } | null } | null
   course_tees: { tee_name: string } | null
   personal_round_scores: { hole: number; strokes: number }[]
@@ -63,6 +64,8 @@ export default function FreeRoundPage() {
   const [scores, setScores] = useState<ScoreMap>({})
   const [courseLoading, setCourseLoading] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [ringers, setRingers] = useState<{ course_id: string; start_date: string; end_date: string }[]>([])
+  const [countRinger, setCountRinger] = useState(true)
 
   const dateFmt = useMemo(() => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' }), [locale])
   const formatDate = (iso: string) => dateFmt.format(new Date(`${iso}T12:00:00`))
@@ -71,7 +74,7 @@ export default function FreeRoundPage() {
   const loadRounds = useCallback(async (playerId: string) => {
     const { data } = await supabase
       .from('personal_rounds')
-      .select('id, played_on, playing_handicap, tee_id, course_id, courses(id, course_name, club_id, clubs(name)), course_tees(tee_name), personal_round_scores(hole, strokes)')
+      .select('id, played_on, playing_handicap, tee_id, course_id, count_ringer, courses(id, course_name, club_id, clubs(name)), course_tees(tee_name), personal_round_scores(hole, strokes)')
       .eq('player_id', playerId)
       .order('played_on', { ascending: false })
       .order('created_at', { ascending: false })
@@ -96,6 +99,8 @@ export default function FreeRoundPage() {
         .select('id, whs, default_tee_color, gender').eq('user_id', session.user.id).single()
       if (!p) { setError(tc('scorecard.noProfile')); setLoading(false); return }
       setMe(p as Me)
+      supabase.from('ringers').select('course_id, start_date, end_date').eq('player_id', p.id)
+        .then(({ data }) => setRingers(data ?? []))
       const [{ data: clubData }] = await Promise.all([
         supabase.from('clubs').select('id, name, country').order('name'),
         loadRounds(p.id),
@@ -158,6 +163,10 @@ export default function FreeRoundPage() {
     setPhcp(me.whs != null ? computePhcp(me.whs, tee) : 0)
   }, [me, tee, phcpTouched])
 
+  // Case « Ringer » : seulement si un Ringer existe pour ce parcours
+  const courseRingers = ringers.filter(r => r.course_id === courseId)
+  const inRingerPeriod = courseRingers.some(r => playedOn >= r.start_date && playedOn <= r.end_date)
+
   const entrants: ScoreEntrant[] = me ? [{ id: me.id, phcp }] : []
   const myScores = me ? scores[me.id] ?? {} : {}
   const filledCount = Object.values(myScores).filter(v => v != null && v > 0).length
@@ -172,7 +181,7 @@ export default function FreeRoundPage() {
     if (rows.some(r => r.strokes > 20 || r.hole < 1 || r.hole > 18)) { toast.error(t('saveError')); return }
     setSaving(true)
     try {
-      const base = { course_id: courseId, tee_id: teeId || null, played_on: playedOn, playing_handicap: phcp }
+      const base = { course_id: courseId, tee_id: teeId || null, played_on: playedOn, playing_handicap: phcp, count_ringer: courseRingers.length > 0 && countRinger }
       let roundId = editingId
       if (roundId) {
         const { error: e } = await supabase.from('personal_rounds').update({ ...base, updated_at: new Date().toISOString() }).eq('id', roundId)
@@ -201,7 +210,7 @@ export default function FreeRoundPage() {
 
   function resetForm() {
     setEditingId(null); setClub(null); setClubQuery(''); setCourses([]); setCourseId(''); setTees([]); setTeeId('')
-    setHoles([]); setScores({}); setPlayedOn(todayIso()); setPhcpTouched(false)
+    setHoles([]); setScores({}); setPlayedOn(todayIso()); setPhcpTouched(false); setCountRinger(true)
   }
 
   async function startEdit(r: SavedRound) {
@@ -211,6 +220,7 @@ export default function FreeRoundPage() {
     const { data } = await supabase.from('courses').select('id, course_name').eq('club_id', r.courses.club_id).order('course_name')
     setCourses((data ?? []) as Course[])
     setPlayedOn(r.played_on)
+    setCountRinger(r.count_ringer)
     setPhcpTouched(r.playing_handicap != null)
     if (r.playing_handicap != null) setPhcp(r.playing_handicap)
     const map: Record<number, number | null> = {}
@@ -260,7 +270,11 @@ export default function FreeRoundPage() {
     <div className="p-5 sm:p-6 max-w-2xl pb-28 sm:pb-8">
       <a href="/scorecard" className="text-[13px] font-semibold text-[#185FA5] on-bg">← {t('back')}</a>
       <h1 className="text-[22px] font-black text-slate-900 tracking-tight mt-2 mb-1">{t('title')}</h1>
-      <p className="text-[13px] text-slate-700 on-bg mb-5">{t('intro')}</p>
+      <p className="text-[13px] text-slate-700 on-bg mb-3">{t('intro')}</p>
+      <a href={courseId ? `/scorecard/history?course=${courseId}` : '/scorecard/history'}
+        className="flex items-center justify-center h-12 rounded-xl bg-white border border-[#185FA5] text-[15px] font-bold text-[#185FA5] mb-4">
+        {tc('ringer.history')}
+      </a>
 
       {/* ── Formulaire ── */}
       <div className="rounded-xl border border-white/60 shadow-sm p-4 mb-5 space-y-4" style={cardStyle}>
@@ -349,6 +363,17 @@ export default function FreeRoundPage() {
           <div className="rounded-xl border border-white/60 shadow-sm overflow-hidden" style={cardStyle}>
             <ScorecardTable holes={holes} players={entrants} scores={scores} setScores={setScores} eventFormat="stableford" />
           </div>
+          {courseRingers.length > 0 && (
+            <label className="flex items-start gap-3 rounded-xl border border-white/60 shadow-sm p-3 mt-4 cursor-pointer" style={cardStyle}>
+              <input type="checkbox" checked={countRinger} onChange={e => setCountRinger(e.target.checked)}
+                className="w-6 h-6 accent-[#185FA5] shrink-0" />
+              <span>
+                <span className="block text-[15px] font-bold text-slate-900">{tc('ringer.count')}</span>
+                <span className="block text-[12px] text-slate-600">{tc('ringer.countHint')}</span>
+                {countRinger && !inRingerPeriod && <span className="block text-[12px] font-semibold text-amber-700">{tc('ringer.countOutside')}</span>}
+              </span>
+            </label>
+          )}
           <div className="grid grid-cols-1 gap-3 mt-4">
             <button type="button" onClick={save} disabled={saving || filledCount === 0}
               className="h-14 rounded-xl bg-[#185FA5] text-white text-[16px] font-bold disabled:opacity-40">

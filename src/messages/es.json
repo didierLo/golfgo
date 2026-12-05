@@ -1861,7 +1861,7 @@
   "freeRound": {
     "open": "Tarjeta fuera de un evento",
     "title": "Tarjeta fuera de un evento",
-    "intro": "Introduzca una partida jugada fuera de un evento de GolfGo. Solo usted puede verla.",
+    "intro": "Anote una partida jugada fuera de un evento GolfGo. Solo usted puede verla, salvo que la cuente para su Ringer Score.",
     "newRound": "Nueva tarjeta",
     "editRound": "Modificar la tarjeta",
     "club": "Club",
@@ -2026,6 +2026,19 @@
     "par": "Par",
     "bogey": "Bogey",
     "double": "Doble",
-    "worse": "Más"
+    "worse": "Más",
+    "history": "Mi historial por hoyo",
+    "count": "Contar para mi Ringer Score",
+    "countHint": "Una tarjeta contada también es visible para los administradores de su grupo.",
+    "countOutside": "Fecha fuera del periodo del Ringer: esta tarjeta no contará.",
+    "fromCard": "Resultado de una tarjeta fuera de evento (corríjalo en esa tarjeta)."
+  },
+  "history": {
+    "title": "Mi historial por hoyo",
+    "back": "Volver",
+    "best": "Mejor",
+    "empty": "Todavía no hay resultados.",
+    "hint": "Deslice la tabla para ver fechas anteriores.",
+    "loadError": "No se pudo cargar el historial. Inténtelo de nuevo."
   }
 }

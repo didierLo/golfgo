@@ -12,8 +12,9 @@ import { createClient } from '@/lib/supabase/client'
 import { computePhcp, findDefaultTee, type TeeInfo } from '@/components/scorecards/scorecard-types'
 import { getStablefordPoints, strokesReceived, type ScoringHole } from '@/lib/golf/scoring/stableford'
 import {
-  applyStep, canIncrease, effective, mergeDraft, scoreColor, type Draft, type SavedHoles,
+  applyStep, canIncrease, combineHoles, effective, mergeDraft, scoreColor, type Draft, type RingerRound, type SavedHoles,
 } from '@/lib/golf/scoring/ringerCard'
+import { loadRingerRounds } from '@/lib/golf/scoring/ringerRounds'
 
 const supabase = createClient()
 
@@ -58,6 +59,7 @@ export default function RingerPage() {
   const [holes, setHoles] = useState<ScoringHole[]>([])
   const [tees, setTees] = useState<TeeInfo[]>([])
   const [draft, setDraft] = useState<Draft>({})
+  const [rounds, setRounds] = useState<RingerRound[]>([])   // cartes cochées « Compter pour le Ringer »
   const [playDate, setPlayDate] = useState(todayIso())
   const [fix, setFix] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -151,6 +153,18 @@ export default function RingerPage() {
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ringer?.course_id])
+
+  // ── Cartes comptées dans ce Ringer ──
+  useEffect(() => {
+    setRounds([])
+    if (!ringer) return
+    let cancelled = false
+    loadRingerRounds(ringer)
+      .then(list => { if (!cancelled) setRounds(list) })
+      .catch(e => { Sentry.captureException(e); if (!cancelled) toast.error(t('loadError')) })
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ringer?.id, ringer?.start_date, ringer?.end_date])
 
   // Prévient si on quitte la page avec des scores non enregistrés
   useEffect(() => {
@@ -268,7 +282,8 @@ export default function RingerPage() {
     </div>
   )
 
-  const saved: SavedHoles = ringer?.holes ?? {}
+  // La carte affiche le meilleur entre la saisie directe et les cartes comptées
+  const { holes: saved, fromCard } = combineHoles(ringer?.holes ?? {}, rounds)
   const empty = Object.keys(saved).length === 0
 
   function totals(list: ScoringHole[]) {
@@ -303,13 +318,15 @@ export default function RingerPage() {
     const n = h.hole_number
     const v = effective(saved, draft, n, playDate)
     const changed = n in draft
+    const card = fromCard.has(n) && !changed          // score venant d'une carte
+    const locked = fix && fromCard.has(n)             // se corrige sur la carte elle-même
     return (
       <tr key={n} className={`border-b border-slate-100 text-center ${changed ? 'bg-amber-50' : ''}`}>
         <td className="py-1.5 font-black text-slate-800 text-[15px]">{n}</td>
         <td className="text-slate-600 text-[14px]">{h.par}</td>
         <td className="py-1.5">
           <div className="flex items-center justify-center gap-1">
-            <button type="button" className={stepClass} aria-label={`− ${n}`} disabled={v ? v.s <= 1 : h.par <= 1}
+            <button type="button" className={stepClass} aria-label={`− ${n}`} disabled={locked || (v ? v.s <= 1 : h.par <= 1)}
               onClick={() => setDraft(d => applyStep(saved, d, n, h.par, -1, fix))}>−</button>
             {v ? (
               <span className={`w-10 h-9 flex items-center justify-center rounded-lg font-black text-[16px] ${scoreColor(v.s, h.par)}`}>{v.s}</span>
@@ -317,13 +334,13 @@ export default function RingerPage() {
               <button type="button" onClick={() => setDraft(d => applyStep(saved, d, n, h.par, 0, fix))}
                 className="w-10 h-9 rounded-lg font-bold text-[15px] text-slate-400 bg-slate-50 border border-dashed border-slate-300">{h.par}</button>
             )}
-            <button type="button" className={stepClass} aria-label={`+ ${n}`} disabled={!canIncrease(saved, draft, n, fix)}
+            <button type="button" className={stepClass} aria-label={`+ ${n}`} disabled={locked || !canIncrease(saved, draft, n, fix)}
               onClick={() => setDraft(d => applyStep(saved, d, n, h.par, +1, fix))}>+</button>
           </div>
         </td>
         <td className="font-black text-[#185FA5] text-[15px]">{v ? getStablefordPoints(v.s, h.par, strokesReceived(phcp, h.stroke_index)) : '–'}</td>
         <td className="text-[12px] text-slate-600">
-          {!v ? '–' : fix ? (
+          {!v ? '–' : fix && !locked ? (
             <span className="flex items-center justify-center gap-1">
               <input type="date" value={v.d} max={todayIso()} className="w-[7.2rem] border border-slate-200 rounded-md bg-white px-1 py-1"
                 onChange={e => e.target.value && setDraft(d => ({ ...d, [n]: { ...d[n], s: v.s, d: e.target.value } }))} />
@@ -334,7 +351,7 @@ export default function RingerPage() {
                   return next
                 })}>✕</button>
             </span>
-          ) : short(v.d)}
+          ) : <>{short(v.d)}{card && <span className="ml-1" title={t('fromCard')} aria-label={t('fromCard')}>📋</span>}</>}
         </td>
       </tr>
     )
@@ -495,6 +512,13 @@ export default function RingerPage() {
               <span key={key} className={`text-[11px] font-bold rounded-md px-2 py-1 ${scoreColor(4 + diff, 4)}`}>{t(key)}</span>
             ))}
           </div>
+
+          {fromCard.size > 0 && <p className="text-[12px] text-slate-700 on-bg mb-3">📋 {t('fromCard')}</p>}
+
+          <a href={`/scorecard/history?ringer=${ringer.id}`} onClick={e => { if (!leaveOk()) e.preventDefault() }}
+            className="flex items-center justify-center h-11 rounded-xl bg-white border border-[#185FA5] text-[14px] font-bold text-[#185FA5] mb-3">
+            {t('history')}
+          </a>
 
           {!empty && (
             <button type="button" onClick={() => setFix(v => !v)}
