@@ -1177,7 +1177,8 @@
     "signed": "La tarjeta ha sido firmada y enviada a la clasificación.",
     "retryError": "Error — inténtalo de nuevo",
     "bulkSent": "{count, plural, one {# tarjeta enviada} other {# tarjetas enviadas}}",
-    "bulkSkipped": " · {count} omitida(s)"
+    "bulkSkipped": " · {count} omitida(s)",
+    "flightsNotGenerated": "Los flights aún no se han generado"
   },
   "settings": {
     "title": "Ajustes",
@@ -1895,7 +1896,8 @@
     "gross": "Bruto",
     "points": "pts",
     "holesCount": "{count} hoyos",
-    "back": "Volver a la tarjeta de puntuación"
+    "back": "Volver a la tarjeta de puntuación",
+    "barHint": "Para imprimir: elija un campo o toque «Modificar» en una tarjeta guardada."
   },
   "polls": {
     "title": "Encuestas",
@@ -2035,7 +2037,10 @@
     "count": "Contar para mi Ringer Score",
     "countHint": "Sus administradores ven los mejores resultados de su Ringer, nunca sus tarjetas.",
     "countOutside": "Fecha fuera del periodo del Ringer: esta tarjeta no contará.",
-    "fromCard": "Resultado de una tarjeta fuera de evento (corríjalo en esa tarjeta)."
+    "fromCard": "Resultado de una tarjeta (corríjalo en esa tarjeta).",
+    "countEventHint": "Marcado: los mejores hoyos de esta tarjeta cuentan para su Ringer.",
+    "countEventOutside": "El evento está fuera del periodo de su Ringer Score: la tarjeta no contará.",
+    "createForCourse": "Contar esta tarjeta: cree su Ringer Score para este campo"
   },
   "history": {
     "title": "Mi historial por hoyo",

@@ -1178,7 +1178,8 @@
     "signed": "The scorecard has been signed and sent to the leaderboard.",
     "retryError": "Error — please try again",
     "bulkSent": "{count, plural, one {# scorecard sent} other {# scorecards sent}}",
-    "bulkSkipped": " · {count} skipped"
+    "bulkSkipped": " · {count} skipped",
+    "flightsNotGenerated": "Flights have not been generated yet"
   },
   "settings": {
     "title": "Settings",
@@ -1896,7 +1897,8 @@
     "gross": "Gross",
     "points": "pts",
     "holesCount": "{count} holes",
-    "back": "Back to scorecard"
+    "back": "Back to scorecard",
+    "barHint": "To print: choose a course, or tap “Edit” on a saved card."
   },
   "polls": {
     "title": "Polls",
@@ -2036,7 +2038,10 @@
     "count": "Count for my Ringer Score",
     "countHint": "Your admins see the best scores in your Ringer, never your cards.",
     "countOutside": "Date outside the Ringer period: this card will not count.",
-    "fromCard": "Score from a card outside events (fix it on that card)."
+    "fromCard": "Score taken from a card (correct it on that card).",
+    "countEventHint": "Ticked: the best holes of this card go into your Ringer.",
+    "countEventOutside": "This event is outside your Ringer Score period: the card will not count.",
+    "createForCourse": "Count this card: create your Ringer Score for this course"
   },
   "history": {
     "title": "My history by hole",

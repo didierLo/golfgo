@@ -9,13 +9,13 @@ import { buildFreeCardHtml, type FreeCard } from '@/lib/golf/scorecards/freeCard
 import { getStablefordPoints, strokesReceived } from '@/lib/golf/scoring/stableford'
 import { DATE_LOCALE, normalizeLocale, type EmailT } from '@/lib/i18n/types'
 
-type Props = { card: Omit<FreeCard, 'dateLabel'>; courseId: string; teeId: string | null; playedOn: string }
+type Props = { card: Omit<FreeCard, 'dateLabel'>; courseId: string; teeId: string | null; playedOn: string; disabled?: boolean }
 
 const base = 'w-11 h-11 flex items-center justify-center rounded-xl border text-[18px] transition-colors shrink-0'
 const normal = `${base} border-slate-200 text-slate-600 bg-white hover:bg-slate-50 disabled:text-slate-300 disabled:bg-slate-50 disabled:opacity-50`
 const blue = `${base} border-[#185FA5] bg-[#185FA5] text-white hover:bg-[#0C447C] disabled:opacity-50`
 
-export default function FreeCardBar({ card, courseId, teeId, playedOn }: Props) {
+export default function FreeCardBar({ card, courseId, teeId, playedOn, disabled = false }: Props) {
   const tAll = useTranslations()
   const t = useTranslations('freeRound')
   const locale = normalizeLocale(useLocale())
@@ -73,11 +73,11 @@ export default function FreeCardBar({ card, courseId, teeId, playedOn }: Props) 
   }
 
   return (
-    <div className="flex items-center justify-end gap-1.5">
-      <button type="button" onClick={() => openCard(true)} title={tAll('scoring.print')} aria-label={tAll('scoring.print')} className={normal}>🖨</button>
-      <button type="button" onClick={() => openCard(false)} title={tAll('scoring.preview')} aria-label={tAll('scoring.preview')} className={normal}>👁</button>
-      <button type="button" onClick={whatsApp} disabled={played.length === 0} title="WhatsApp" aria-label="WhatsApp" className={normal}>💬</button>
-      <button type="button" onClick={email} disabled={sending} title={t('emailMe')} aria-label={t('emailMe')} className={blue}>{sending ? '⏳' : '📤'}</button>
+    <div className="flex items-center justify-end gap-1.5 ml-auto">
+      <button type="button" onClick={() => openCard(true)} disabled={disabled} title={tAll('scoring.print')} aria-label={tAll('scoring.print')} className={normal}>🖨</button>
+      <button type="button" onClick={() => openCard(false)} disabled={disabled} title={tAll('scoring.preview')} aria-label={tAll('scoring.preview')} className={normal}>👁</button>
+      <button type="button" onClick={whatsApp} disabled={disabled || played.length === 0} title="WhatsApp" aria-label="WhatsApp" className={normal}>💬</button>
+      <button type="button" onClick={email} disabled={disabled || sending} title={t('emailMe')} aria-label={t('emailMe')} className={blue}>{sending ? '⏳' : '📤'}</button>
     </div>
   )
 }

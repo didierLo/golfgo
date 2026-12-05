@@ -1178,7 +1178,8 @@
     "signed": "La carte de score a été signée et envoyée au leaderboard.",
     "retryError": "Erreur — réessaie",
     "bulkSent": "{count, plural, one {# carte envoyée} other {# cartes envoyées}}",
-    "bulkSkipped": " · {count} ignoré(s)"
+    "bulkSkipped": " · {count} ignoré(s)",
+    "flightsNotGenerated": "Les flights ne sont pas encore générés"
   },
   "settings": {
     "title": "Paramètres",
@@ -1894,7 +1895,8 @@
     "gross": "Brut",
     "points": "pts",
     "holesCount": "{count} trous",
-    "back": "Retour à la carte de score"
+    "back": "Retour à la carte de score",
+    "barHint": "Pour imprimer : choisissez un parcours, ou touchez « Modifier » sur une carte enregistrée."
   },
   "polls": {
     "title": "Sondages",
@@ -2034,7 +2036,10 @@
     "count": "Compter pour mon Ringer Score",
     "countHint": "Vos admins voient les meilleurs scores de votre Ringer, jamais vos cartes.",
     "countOutside": "Date hors de la période du Ringer : la carte ne sera pas comptée.",
-    "fromCard": "Score venant d'une carte hors événement (à corriger sur cette carte)."
+    "fromCard": "Score venant d’une carte (à corriger sur cette carte).",
+    "countEventHint": "Coché : les meilleurs trous de cette carte entrent dans votre Ringer.",
+    "countEventOutside": "Événement hors de la période de votre Ringer Score : cette carte ne sera pas comptée.",
+    "createForCourse": "Compter cette carte : créez votre Ringer Score pour ce parcours"
   },
   "history": {
     "title": "Mon historique par trou",

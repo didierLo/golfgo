@@ -9,6 +9,8 @@ import { useLocale, useTranslations } from 'next-intl'
 import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase/client'
 import FreeCardBar from '@/components/scorecards/FreeCardBar'
+import { COUNTRY_FLAGS } from '@/lib/countries'
+import { saveLastClubFilter, validLastClubFilter } from '@/lib/lastClubFilter'
 import ScorecardTable, { type ScoreEntrant } from '@/components/scorecards/ScorecardTable'
 import { computePhcp, findDefaultTee, type Hole, type ScoreMap, type TeeInfo } from '@/components/scorecards/scorecard-types'
 import { getStablefordPoints, strokesReceived } from '@/lib/golf/scoring/stableford'
@@ -16,7 +18,7 @@ import { getStablefordPoints, strokesReceived } from '@/lib/golf/scoring/stablef
 const supabase = createClient()
 
 type Me = { id: string; first_name: string | null; surname: string | null; whs: number | null; default_tee_color: string | null; gender: string | null }
-type Club = { id: string; name: string; country: string | null }
+type Club = { id: string; name: string; country: string | null; region: string | null }
 type Course = { id: string; course_name: string | null }
 type SavedRound = {
   id: string
@@ -52,6 +54,8 @@ export default function FreeRoundPage() {
   // Formulaire
   const [editingId, setEditingId] = useState<string | null>(null)
   const [clubQuery, setClubQuery] = useState('')
+  const [country, setCountry] = useState('') // mêmes filtres Pays / Région que la page Clubs,
+  const [region, setRegion] = useState('')   // et même mémoire du dernier choix (par appareil)
   const [club, setClub] = useState<Club | null>(null)
   const [courses, setCourses] = useState<Course[]>([])
   const [playableCourseIds, setPlayableCourseIds] = useState<Set<string>>(new Set()) // parcours dont les trous sont encodés
@@ -103,7 +107,7 @@ export default function FreeRoundPage() {
       supabase.from('ringers').select('course_id, start_date, end_date').eq('player_id', p.id)
         .then(({ data }) => setRingers(data ?? []))
       const [{ data: clubData }] = await Promise.all([
-        supabase.from('clubs').select('id, name, country').order('name'),
+        supabase.from('clubs').select('id, name, country, region').order('name'),
         loadRounds(p.id),
       ])
       // Un parcours n'est jouable ici que si ses trous sont encodés dans GolfGo (9 au moins) : sinon pas de carte possible.
@@ -118,6 +122,9 @@ export default function FreeRoundPage() {
       // Les clubs belges d'abord : c'est là que jouent les groupes de GolfGo.
       list.sort((a, b) => Number(b.country === 'BE') - Number(a.country === 'BE') || a.name.localeCompare(b.name, locale))
       setClubs(list)
+      const last = validLastClubFilter(list)
+      setCountry(last.country)
+      setRegion(last.region)
       setLoading(false)
     })()
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -130,6 +137,10 @@ export default function FreeRoundPage() {
     setCourseId(''); setCourses([]); setTees([]); setTeeId(''); setHoles([]); setScores({})
     setPhcpTouched(false)
     if (!c) return
+    // Le club choisi devient le dernier choix Pays / Région
+    setCountry(c.country || 'OTHER')
+    setRegion(c.region ?? '')
+    saveLastClubFilter(c.country || 'OTHER', c.region ?? '')
     const { data } = await supabase.from('courses').select('id, course_name').eq('club_id', c.id).order('course_name')
     const list = ((data ?? []) as Course[]).filter(c => playableCourseIds.has(c.id))
     setCourses(list)
@@ -172,10 +183,30 @@ export default function FreeRoundPage() {
   const myScores = me ? scores[me.id] ?? {} : {}
   const filledCount = Object.values(myScores).filter(v => v != null && v > 0).length
 
+  // ── Filtres Pays / Région (seuls les clubs jouables ici sont proposés) ──
+  const countryOf = (c: Club) => c.country || 'OTHER'
+  const countries = [...new Set(clubs.map(countryOf))].sort()
+  const regions = [...new Set(clubs.filter(c => !country || countryOf(c) === country).map(c => c.region).filter((r): r is string => !!r))].sort()
+
+  function pickCountry(value: string) {
+    setCountry(value); setRegion('')
+    saveLastClubFilter(value, '')
+  }
+
+  function pickRegion(value: string) {
+    // Région choisie sans pays : on complète le pays, pour pouvoir mémoriser les deux
+    const found = clubs.find(c => c.region === value)
+    const nextCountry = country || (value && found ? countryOf(found) : '')
+    setCountry(nextCountry); setRegion(value)
+    saveLastClubFilter(nextCountry, value)
+  }
+
   // Carte à imprimer / envoyer (vierge tant qu'aucun score n'est encodé)
   const identity = { firstName: me?.first_name ?? '', surname: me?.surname ?? '', whs: me?.whs ?? 0 }
   const playedScores = (list: [number, number | null][]) =>
     Object.fromEntries(list.filter(([, v]) => v != null && v > 0)) as Record<number, number>
+
+  const cardReady = !!courseId && holes.length > 0 && !!me && !courseLoading
 
   // ── Enregistrement ──
   async function save() {
@@ -222,7 +253,7 @@ export default function FreeRoundPage() {
   async function startEdit(r: SavedRound) {
     if (!me || !r.courses) return
     setEditingId(r.id)
-    setClub({ id: r.courses.club_id, name: r.courses.clubs?.name ?? '', country: null })
+    setClub({ id: r.courses.club_id, name: r.courses.clubs?.name ?? '', country: null, region: null })
     const { data } = await supabase.from('courses').select('id, course_name').eq('club_id', r.courses.club_id).order('course_name')
     setCourses((data ?? []) as Course[])
     setPlayedOn(r.played_on)
@@ -270,12 +301,27 @@ export default function FreeRoundPage() {
     </div>
   )
 
-  const matches = clubQuery.trim().length > 0 ? clubs.filter(c => norm(c.name).includes(norm(clubQuery.trim()))).slice(0, 30) : []
+  const searchActive = clubQuery.trim().length > 0 || !!country || !!region
+  const matches = searchActive
+    ? clubs.filter(c => (!country || countryOf(c) === country) && (!region || c.region === region)
+        && norm(c.name).includes(norm(clubQuery.trim())))
+    : []
 
   return (
     <div className="p-5 sm:p-6 max-w-2xl pb-28 sm:pb-8">
       <a href="/scorecard" className="text-[13px] font-semibold text-[#185FA5] on-bg">← {t('back')}</a>
-      <h1 className="text-[22px] font-black text-slate-900 tracking-tight mt-2 mb-1">{t('title')}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2 mt-2 mb-1">
+        <h1 className="text-[22px] font-black text-slate-900 tracking-tight">{t('title')}</h1>
+        <FreeCardBar disabled={!cardReady} courseId={courseId} teeId={teeId || null} playedOn={playedOn}
+          card={{
+            ...identity, phcp, holes,
+            clubName: club?.name ?? '',
+            courseName: courses.find(c => c.id === courseId)?.course_name ?? '',
+            teeName: tee?.tee_name ?? '',
+            scores: playedScores(Object.entries(myScores).map(([h, v]) => [Number(h), v])),
+          }} />
+      </div>
+      {!cardReady && <p className="text-[12px] text-slate-700 on-bg text-right mb-2">{t('barHint')}</p>}
       <p className="text-[13px] text-slate-700 on-bg mb-3">{t('intro')}</p>
       <a href={courseId ? `/scorecard/history?course=${courseId}` : '/scorecard/history'}
         className="flex items-center justify-center h-12 rounded-xl bg-white border border-[#185FA5] text-[15px] font-bold text-[#185FA5] mb-4">
@@ -298,10 +344,20 @@ export default function FreeRoundPage() {
             </div>
           ) : (
             <>
+              <div className="grid grid-cols-2 gap-3 mb-2">
+                <select value={country} onChange={e => pickCountry(e.target.value)} className={selectClass} aria-label={tc('clubs.country')}>
+                  <option value="">{tc('clubs.allCountries')}</option>
+                  {countries.map(c => <option key={c} value={c}>{COUNTRY_FLAGS[c] ?? ''} {c}</option>)}
+                </select>
+                <select value={region} onChange={e => pickRegion(e.target.value)} className={selectClass} aria-label={tc('clubs.region')}>
+                  <option value="">{tc('clubs.allRegions')}</option>
+                  {regions.map(r => <option key={r} value={r}>{r}</option>)}
+                </select>
+              </div>
               <input type="search" value={clubQuery} onChange={e => setClubQuery(e.target.value)}
                 placeholder={t('clubSearch')} className={selectClass} autoComplete="off" />
-              {clubQuery.trim().length > 0 && (
-                <div className="mt-2 bg-white border border-slate-200 rounded-xl overflow-hidden divide-y divide-slate-100">
+              {searchActive && (
+                <div className="mt-2 bg-white border border-slate-200 rounded-xl overflow-y-auto max-h-72 divide-y divide-slate-100">
                   {matches.length === 0
                     ? <p className="px-3 py-3 text-[14px] text-slate-500">{t('noClubs')}</p>
                     : matches.map(c => (
@@ -366,16 +422,6 @@ export default function FreeRoundPage() {
       {/* ── Saisie des scores ── */}
       {courseId && holes.length > 0 && me && !courseLoading && (
         <div className="mb-5">
-          <div className="mb-3">
-            <FreeCardBar courseId={courseId} teeId={teeId || null} playedOn={playedOn}
-              card={{
-                ...identity, phcp, holes,
-                clubName: club?.name ?? '',
-                courseName: courses.find(c => c.id === courseId)?.course_name ?? '',
-                teeName: tee?.tee_name ?? '',
-                scores: playedScores(Object.entries(myScores).map(([h, v]) => [Number(h), v])),
-              }} />
-          </div>
           <div className="rounded-xl border border-white/60 shadow-sm overflow-hidden" style={cardStyle}>
             <ScorecardTable holes={holes} players={entrants} scores={scores} setScores={setScores} eventFormat="stableford" />
           </div>
@@ -434,18 +480,6 @@ export default function FreeRoundPage() {
                   <button type="button" onClick={() => remove(r)}
                     className="h-10 px-4 rounded-lg bg-white/80 border border-slate-200 text-[13px] font-semibold text-red-600">{t('delete')}</button>
                 </div>
-                {(roundHoles[r.course_id]?.length ?? 0) > 0 && (
-                  <div className="mt-2">
-                    <FreeCardBar courseId={r.course_id} teeId={r.tee_id} playedOn={r.played_on}
-                      card={{
-                        ...identity, phcp: r.playing_handicap ?? 0, holes: roundHoles[r.course_id],
-                        clubName: r.courses?.clubs?.name ?? '',
-                        courseName: r.courses?.course_name ?? '',
-                        teeName: r.course_tees?.tee_name ?? '',
-                        scores: playedScores(r.personal_round_scores.map(s => [s.hole, s.strokes])),
-                      }} />
-                  </div>
-                )}
               </div>
             )
           })}

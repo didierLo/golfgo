@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import EventRingerCheckbox from '@/components/scorecards/EventRingerCheckbox'
 import ScorecardTable from '@/components/scorecards/ScorecardTable'
 import { useTranslations, useLocale } from 'next-intl'
 import { useRouter } from 'next/navigation'
@@ -73,6 +74,7 @@ export default function MyScorecardPage() {
 
   const [eventTitle, setEventTitle]             = useState('')
   const [eventStartsAt, setEventStartsAt]       = useState('')
+  const [courseId, setCourseId]                 = useState<string | null>(null)
   const [eventFormat, setEventFormat]           = useState<'stroke' | 'stableford'>('stableford')
   const [clubName, setClubName]                 = useState('')
   const [courseName, setCourseName]             = useState('')
@@ -319,6 +321,7 @@ useEffect(() => {
   async function loadEvent(evId: string, pId: string) {
     setScorecardLoading(true); setError(null); setSaveStatus('idle')
     setFlightPlayers([]); setActivePlayerId(null); setHoles([]); setScores({}); setAllFlights([])
+    setCourseId(null)
     const now = new Date() 
     try {
       const [{ data: participations }, { data: events }] = await Promise.all([
@@ -339,6 +342,7 @@ useEffect(() => {
       const myTeeId = participations?.find(p => p.event_id === event.id)?.tee_id ?? null
       setEventTitle(event.title)
       setEventStartsAt(event.starts_at)
+      setCourseId(event.course_id ?? null)
       setEventFormat((event.competition_formats as any)?.scoring_type ?? 'stableford')
       setTeamFormat((event.competition_formats as any)?.team_format ?? 'individual')
       setHcpRule(resolveHcpRule(event.competition_formats as any, event.hcp_percentage_override))
@@ -638,7 +642,9 @@ useEffect(() => {
             <div>
               <p className="text-[14px] font-black text-slate-900">{t('scorecard.allScorecards')}</p>
               <p className="text-[11px] text-slate-500 mt-0.5">
-              {t('scorecard.confirmedCount', { count: allFlights.flat().length })}
+              {allFlights.flat().length > 0
+                ? t('scorecard.confirmedCount', { count: allFlights.flat().length })
+                : t('scorecard.flightsNotGenerated')}
             </p>
             </div>
             <div className="flex items-center gap-1.5">
@@ -752,6 +758,12 @@ useEffect(() => {
             </>
           )}
         </div>
+      )}
+
+      {/* Balle d'équipe (foursome, scramble…) : pas de score individuel à compter */}
+      {!scorecardLoading && activePlayer && playerId && selectedEventId && courseId && eventStartsAt
+        && teamFormat !== 'team2' && teamFormat !== 'team3_4' && (
+        <EventRingerCheckbox playerId={playerId} eventId={selectedEventId} courseId={courseId} startsAt={eventStartsAt} />
       )}
 
       {!scorecardLoading && activePlayer && (

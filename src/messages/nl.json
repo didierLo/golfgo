@@ -1176,7 +1176,8 @@
     "signed": "De scorekaart is ondertekend en naar het klassement gestuurd.",
     "retryError": "Fout — probeer het opnieuw",
     "bulkSent": "{count, plural, one {# scorekaart verzonden} other {# scorekaarten verzonden}}",
-    "bulkSkipped": " · {count} overgeslagen"
+    "bulkSkipped": " · {count} overgeslagen",
+    "flightsNotGenerated": "De flights zijn nog niet samengesteld"
   },
   "settings": {
     "title": "Instellingen",
@@ -1893,7 +1894,8 @@
     "gross": "Bruto",
     "points": "pnt",
     "holesCount": "{count} holes",
-    "back": "Terug naar scorekaart"
+    "back": "Terug naar scorekaart",
+    "barHint": "Om af te drukken: kies een baan, of tik op “Bewerken” bij een opgeslagen kaart."
   },
   "polls": {
     "title": "Peilingen",
@@ -2033,7 +2035,10 @@
     "count": "Meetellen voor mijn Ringerscore",
     "countHint": "Uw beheerders zien de beste scores van uw Ringer, nooit uw kaarten.",
     "countOutside": "Datum buiten de Ringerperiode: deze kaart telt niet mee.",
-    "fromCard": "Score van een kaart buiten een evenement (op die kaart te verbeteren)."
+    "fromCard": "Score van een kaart (op die kaart te verbeteren).",
+    "countEventHint": "Aangevinkt: de beste holes van deze kaart tellen mee in uw Ringer.",
+    "countEventOutside": "Dit evenement valt buiten de periode van uw Ringer Score: de kaart telt niet mee.",
+    "createForCourse": "Deze kaart laten meetellen: maak uw Ringer Score voor deze baan"
   },
   "history": {
     "title": "Mijn historiek per hole",
