@@ -1,7 +1,7 @@
 import type { Hole, TeeInfo } from './scorecard-types'
 import type { EmailT } from '@/lib/i18n/types'
 import { composeCards, type TeamFormat, type ComposedCard } from '@/lib/golf/scorecards/composeCards'
-import { strokesReceived } from '@/lib/golf/scoring/stableford'
+import { strokesReceived, getStablefordPoints } from '@/lib/golf/scoring/stableford'
 import { DEFAULT_HCP_RULE, type HcpRule } from '@/lib/golf/scoring/handicapAllowance'
 
 const DEFAULT_LOGO_URL = 'https://golfgo.be/logo/GG_Logo_avec_nom_bandeau.jpeg'
@@ -15,6 +15,14 @@ export type PrintPlayer = {
   tee?: TeeInfo
 }
 
+// Mêmes couleurs qu'à l'écran (scoreColor) : le document imprimé / envoyé n'a pas Tailwind
+function printScoreStyle(strokes: number, par: number): string {
+  const d = strokes - par
+  const [bg, fg] = d <= -3 ? ['#E6B325', '#000'] : d === -2 ? ['#0C447C', '#fff'] : d === -1 ? ['#BAE6FD', '#0F172A']
+    : d === 0 ? ['#86EFAC', '#0F172A'] : d === 1 ? ['#FEF08A', '#0F172A'] : d === 2 ? ['#FB923C', '#000'] : ['#DC2626', '#fff']
+  return `background:${bg};color:${fg}`
+}
+
 export function buildScorecardCardsHtml(
   i18n: { t: EmailT; lang: string },
   players: PrintPlayer[], holes: Hole[], eventTitle: string, eventDate: string,
@@ -22,6 +30,7 @@ export function buildScorecardCardsHtml(
   teamFormat: TeamFormat = 'individual', hcpRule: HcpRule = DEFAULT_HCP_RULE,
   formatName: string = '', scorecardNotes: string = '',
   cardIndex?: number,   // si fourni : n'affiche que cette carte du flight (envoi par email au joueur concerné)
+  filled?: Record<number, number>,   // carte individuelle déjà jouée (hors événement) : coups bruts par trou
 ): string {
   const { t, lang } = i18n
   const resolvedLogoUrl = logoUrl || DEFAULT_LOGO_URL
@@ -92,6 +101,34 @@ export function buildScorecardCardsHtml(
       ].join('')
     }
 
+    // Ligne remplie : brut (aux couleurs habituelles), net ou points Stableford, avec totaux Out / In / Total
+    function filledRow(playingHcp: number, kind: 'gross' | 'net' | 'pts') {
+      const value = (h: Hole) => {
+        const s = filled?.[h.hole_number]
+        if (!s) return null
+        const r = strokesReceived(playingHcp, h.stroke_index)
+        return kind === 'gross' ? s : kind === 'net' ? s - r : getStablefordPoints(s, h.par, r)
+      }
+      const cell = (h: Hole) => {
+        const v = value(h)
+        const style = kind === 'gross' && v != null ? ` style="${printScoreStyle(v, h.par)}"` : ''
+        return `<td class="hole-cell filled-${kind}"${style}>${v ?? ''}</td>`
+      }
+      const sum = (set: Hole[]) => {
+        const vs = set.map(value).filter((v): v is number => v != null)
+        return vs.length ? String(vs.reduce((a, v) => a + v, 0)) : ''
+      }
+      return [
+        ...front9.map(cell), `<td class="hole-cell sub-val filled-sum">${sum(front9)}</td>`,
+        ...back9.map(cell), `<td class="hole-cell sub-val filled-sum">${sum(back9)}</td>`,
+        `<td class="hole-cell tot-val filled-sum">${sum(holes)}</td>`,
+      ].join('')
+    }
+    const filledPhcp = card.mainRows[0]?.playingHcp ?? 0
+    const filledStrokes = holes.filter(h => filled?.[h.hole_number])
+    const totalGross = filledStrokes.reduce((s, h) => s + filled![h.hole_number], 0)
+    const totalNet = filledStrokes.reduce((s, h) => s + filled![h.hole_number] - strokesReceived(filledPhcp, h.stroke_index), 0)
+
     const mainRowsHtml = card.mainRows.map(row => `
       <tr class="hcp-row">
         <td class="label-col hcp-label">HCP</td>
@@ -99,12 +136,16 @@ export function buildScorecardCardsHtml(
       </tr>
       <tr class="score-row${row.names.length > 2 ? ' score-row-tall' : ''}">
         <td class="label-col player-label">${row.names.map(n => `<div>${n}</div>`).join('')}</td>
-        ${blankRow('score-cell')}
+        ${filled ? filledRow(row.playingHcp, 'gross') : blankRow('score-cell')}
       </tr>
       <tr class="net-row">
         <td class="label-col net-label">${t('scoring.net')}</td>
-        ${blankRow('net-cell')}
-      </tr>`).join('')
+        ${filled ? filledRow(row.playingHcp, 'net') : blankRow('net-cell')}
+      </tr>${filled ? `
+      <tr class="net-row">
+        <td class="label-col net-label">Stb</td>
+        ${filledRow(row.playingHcp, 'pts')}
+      </tr>` : ''}`).join('')
 
     const refRowsHtml = card.refRows.map(row => `
       <tr class="score-row">
@@ -166,8 +207,8 @@ export function buildScorecardCardsHtml(
       <div class="footer-label">${t('scoring.playerSignature')}</div>
       <div class="footer-name">${card.headerLabel}</div>
     </div>
-    <div class="footer-cell footer-score"><div class="footer-label">${t('scoring.grossColon')}</div></div>
-    <div class="footer-cell footer-score"><div class="footer-label">${t('scoring.netColon')}</div></div>
+    <div class="footer-cell footer-score"><div class="footer-label">${t('scoring.grossColon')}</div>${filled ? `<div class="footer-name">${totalGross}</div>` : ''}</div>
+    <div class="footer-cell footer-score"><div class="footer-label">${t('scoring.netColon')}</div>${filled ? `<div class="footer-name">${totalNet}</div>` : ''}</div>
   </div>
 </div>`
   }).join('')
@@ -193,9 +234,11 @@ export function buildScorecardHtml(
   teamFormat: TeamFormat = 'individual', hcpRule: HcpRule = DEFAULT_HCP_RULE,
   formatName: string = '', scorecardNotes: string = '',
   cardIndex?: number,
+  filled?: Record<number, number>,
+  autoPrint: boolean = true,
 ): string {
   const { t, lang } = i18n
-  const cards = buildScorecardCardsHtml(i18n, players, holes, eventTitle, eventDate, clubName, courseName, logoUrl, teamFormat, hcpRule, formatName, scorecardNotes, cardIndex)
+  const cards = buildScorecardCardsHtml(i18n, players, holes, eventTitle, eventDate, clubName, courseName, logoUrl, teamFormat, hcpRule, formatName, scorecardNotes, cardIndex, filled)
   return `<!DOCTYPE html>
 <html lang="${lang}">
 <head>
@@ -205,7 +248,7 @@ export function buildScorecardHtml(
 </head>
 <body>
 ${cards}
-<script>window.onload = () => window.print()</script>
+${autoPrint ? '<script>window.onload = () => window.print()</script>' : ''}
 </body>
 </html>`
 }
@@ -257,6 +300,9 @@ export const SCORECARD_PRINT_STYLES = `
   .score-row .score-cell { background: white; }
   .net-row .net-label { font-size: 10px; font-style: italic; color: #64748B; padding: 0 6px; }
   .net-row .net-cell { background: #F8FAFC; }
+  .filled-gross { font-size: 14px; font-weight: 900; }
+  .filled-net, .filled-pts { font-size: 11px; color: #334155; }
+  .filled-sum { font-size: 13px; font-weight: 900; color: #0F172A; }
   .footer { display: grid; grid-template-columns: 85mm 85mm 40mm 40mm; border: 2px solid #185FA5; border-radius: 4px; overflow: hidden; width: 260mm; }
   .footer-cell { height: 20mm; padding: 10px 14px; border-right: 1px solid #185FA5; }
   .footer-cell:last-child { border-right: none; }

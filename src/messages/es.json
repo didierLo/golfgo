@@ -1859,6 +1859,10 @@
     "attribution": "Datos del campo: © colaboradores de OpenStreetMap"
   },
   "freeRound": {
+    "emailMe": "Recibir la tarjeta por e-mail",
+    "emailSent": "Tarjeta enviada a {email}. Puede reenviarla.",
+    "emailQueued": "Envío aplazado: la tarjeta llegará más tarde.",
+    "emailError": "No se pudo enviar la tarjeta.",
     "open": "Tarjeta fuera de un evento",
     "title": "Tarjeta fuera de un evento",
     "intro": "Anote una partida jugada fuera de un evento GolfGo. Solo usted puede ver sus tarjetas.",

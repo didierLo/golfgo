@@ -1860,6 +1860,10 @@
     "attribution": "Platzdaten: © OpenStreetMap-Mitwirkende"
   },
   "freeRound": {
+    "emailMe": "Karte per E-Mail erhalten",
+    "emailSent": "Karte an {email} gesendet. Sie können sie weiterleiten.",
+    "emailQueued": "Verzögert: Die Karte kommt später an.",
+    "emailError": "Der Versand ist fehlgeschlagen.",
     "open": "Runde außerhalb eines Events",
     "title": "Runde außerhalb eines Events",
     "intro": "Erfassen Sie eine Runde außerhalb eines GolfGo-Events. Nur Sie sehen Ihre Karten.",

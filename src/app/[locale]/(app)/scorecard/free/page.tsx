@@ -8,13 +8,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase/client'
+import FreeCardBar from '@/components/scorecards/FreeCardBar'
 import ScorecardTable, { type ScoreEntrant } from '@/components/scorecards/ScorecardTable'
 import { computePhcp, findDefaultTee, type Hole, type ScoreMap, type TeeInfo } from '@/components/scorecards/scorecard-types'
 import { getStablefordPoints, strokesReceived } from '@/lib/golf/scoring/stableford'
 
 const supabase = createClient()
 
-type Me = { id: string; whs: number | null; default_tee_color: string | null; gender: string | null }
+type Me = { id: string; first_name: string | null; surname: string | null; whs: number | null; default_tee_color: string | null; gender: string | null }
 type Club = { id: string; name: string; country: string | null }
 type Course = { id: string; course_name: string | null }
 type SavedRound = {
@@ -96,7 +97,7 @@ export default function FreeRoundPage() {
       const { data: { session } } = await supabase.auth.getSession()
       if (!session?.user) { setError(tc('scorecard.notConnected')); setLoading(false); return }
       const { data: p } = await supabase.from('players')
-        .select('id, whs, default_tee_color, gender').eq('user_id', session.user.id).single()
+        .select('id, first_name, surname, whs, default_tee_color, gender').eq('user_id', session.user.id).single()
       if (!p) { setError(tc('scorecard.noProfile')); setLoading(false); return }
       setMe(p as Me)
       supabase.from('ringers').select('course_id, start_date, end_date').eq('player_id', p.id)
@@ -170,6 +171,11 @@ export default function FreeRoundPage() {
   const entrants: ScoreEntrant[] = me ? [{ id: me.id, phcp }] : []
   const myScores = me ? scores[me.id] ?? {} : {}
   const filledCount = Object.values(myScores).filter(v => v != null && v > 0).length
+
+  // Carte à imprimer / envoyer (vierge tant qu'aucun score n'est encodé)
+  const identity = { firstName: me?.first_name ?? '', surname: me?.surname ?? '', whs: me?.whs ?? 0 }
+  const playedScores = (list: [number, number | null][]) =>
+    Object.fromEntries(list.filter(([, v]) => v != null && v > 0)) as Record<number, number>
 
   // ── Enregistrement ──
   async function save() {
@@ -360,6 +366,16 @@ export default function FreeRoundPage() {
       {/* ── Saisie des scores ── */}
       {courseId && holes.length > 0 && me && !courseLoading && (
         <div className="mb-5">
+          <div className="mb-3">
+            <FreeCardBar courseId={courseId} teeId={teeId || null} playedOn={playedOn}
+              card={{
+                ...identity, phcp, holes,
+                clubName: club?.name ?? '',
+                courseName: courses.find(c => c.id === courseId)?.course_name ?? '',
+                teeName: tee?.tee_name ?? '',
+                scores: playedScores(Object.entries(myScores).map(([h, v]) => [Number(h), v])),
+              }} />
+          </div>
           <div className="rounded-xl border border-white/60 shadow-sm overflow-hidden" style={cardStyle}>
             <ScorecardTable holes={holes} players={entrants} scores={scores} setScores={setScores} eventFormat="stableford" />
           </div>
@@ -418,6 +434,18 @@ export default function FreeRoundPage() {
                   <button type="button" onClick={() => remove(r)}
                     className="h-10 px-4 rounded-lg bg-white/80 border border-slate-200 text-[13px] font-semibold text-red-600">{t('delete')}</button>
                 </div>
+                {(roundHoles[r.course_id]?.length ?? 0) > 0 && (
+                  <div className="mt-2">
+                    <FreeCardBar courseId={r.course_id} teeId={r.tee_id} playedOn={r.played_on}
+                      card={{
+                        ...identity, phcp: r.playing_handicap ?? 0, holes: roundHoles[r.course_id],
+                        clubName: r.courses?.clubs?.name ?? '',
+                        courseName: r.courses?.course_name ?? '',
+                        teeName: r.course_tees?.tee_name ?? '',
+                        scores: playedScores(r.personal_round_scores.map(s => [s.hole, s.strokes])),
+                      }} />
+                  </div>
+                )}
               </div>
             )
           })}

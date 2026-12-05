@@ -1858,6 +1858,10 @@
     "attribution": "Données du parcours : © contributeurs OpenStreetMap"
   },
   "freeRound": {
+    "emailMe": "Recevoir la carte par e-mail",
+    "emailSent": "Carte envoyée à {email}. Vous pouvez la transférer.",
+    "emailQueued": "Envoi différé : la carte arrivera plus tard.",
+    "emailError": "L'envoi n'a pas fonctionné.",
     "open": "Carte hors événement",
     "title": "Carte hors événement",
     "intro": "Encodez une partie jouée en dehors d'un événement GolfGo. Vos cartes ne sont visibles que par vous.",

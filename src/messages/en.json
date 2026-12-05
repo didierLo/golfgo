@@ -1860,6 +1860,10 @@
     "attribution": "Course data: © OpenStreetMap contributors"
   },
   "freeRound": {
+    "emailMe": "Email me this card",
+    "emailSent": "Card sent to {email}. You can forward it.",
+    "emailQueued": "Delayed: the card will arrive later.",
+    "emailError": "The card could not be sent.",
     "open": "Round outside an event",
     "title": "Round outside an event",
     "intro": "Enter a round played outside a GolfGo event. Only you can see your cards.",
