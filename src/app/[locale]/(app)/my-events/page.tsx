@@ -758,6 +758,14 @@ const { sorted, upcoming, past, nextEvent, goingCount, invitedCount } = useMemo(
            <span className="sm:hidden">{t('myEvents.partnersMobile')}</span>
           </a>
 
+          {/* Bouton Sondage — tout membre peut proposer des dates (ex. un hors club) */}
+          <a href="/my-events/polls/new"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-[12px] font-semibold transition-all border border-[#B5D4F4] bg-[#EBF3FC] text-[#185FA5] hover:bg-[#185FA5] hover:text-white hover:border-[#185FA5]"
+          >
+            <span aria-hidden className="shrink-0">📅</span>
+            <span>{t('myEvents.poll')}</span>
+          </a>
+
         </div>
       </div>
 

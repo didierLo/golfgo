@@ -25,21 +25,29 @@ export default function PollsPage() {
   const [total,    setTotal]    = useState(0)
   const [loading,  setLoading]  = useState(true)
   const [isOwner,  setIsOwner]  = useState(false)
+  const [allowed,  setAllowed]  = useState(false)
 
   useEffect(() => { if (groupId) load() }, [groupId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function load() {
     setLoading(true)
     const { data: { user } } = await supabase.auth.getUser()
+    let owner = false
     if (user) {
       const { data: player } = await supabase.from('players').select('id').eq('user_id', user.id).single()
       if (player) {
         const { data: gp } = await supabase.from('groups_players').select('role').eq('group_id', groupId).eq('player_id', player.id).single()
-        setIsOwner(gp?.role === 'owner')
+        owner = gp?.role === 'owner'
+        setIsOwner(owner)
+        setAllowed(!!gp && gp.role !== 'guest')
       }
     }
     const [{ data: rows }, { data: votes }, { count }] = await Promise.all([
-      supabase.from('polls').select('id, title, status, deadline, event_id, created_at').eq('group_id', groupId).order('created_at', { ascending: false }),
+      (() => {
+        const q = supabase.from('polls').select('id, title, status, deadline, event_id, created_at').eq('group_id', groupId)
+        // Un simple membre ne gère que ses propres sondages
+        return (owner || !user ? q : q.eq('created_by', user.id)).order('created_at', { ascending: false })
+      })(),
       supabase.from('poll_votes').select('poll_id, player_id'),
       supabase.from('groups_players').select('*', { count: 'exact', head: true }).eq('group_id', groupId).neq('role', 'guest'),
     ])
@@ -60,7 +68,7 @@ export default function PollsPage() {
 
   if (loading) return <div className="p-6 space-y-3">{[1, 2, 3].map(i => <div key={i} className="h-16 bg-white/40 rounded-xl animate-pulse" />)}</div>
 
-  if (!isOwner) return (
+  if (!isOwner && !allowed) return (
     <div className="p-6 max-w-lg"><p className="text-[14px] text-slate-700">{t('polls.adminOnly')}</p></div>
   )
 
@@ -78,7 +86,7 @@ export default function PollsPage() {
         <div className="text-center py-16 text-slate-500 on-bg-card">
           <div className="text-4xl mb-3">📅</div>
           <p className="text-[15px] font-semibold">{t('polls.empty')}</p>
-          <p className="text-[13px] mt-1">{t('polls.emptyHint')}</p>
+          <p className="text-[13px] mt-1">{isOwner ? t('polls.emptyHint') : t('polls.emptyHintMember')}</p>
         </div>
       ) : (
         <div className="flex flex-col gap-2">

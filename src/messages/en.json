@@ -48,6 +48,7 @@
     "subtitle": "{upcoming} upcoming · {past} past",
     "partners": "My partners",
     "partnersMobile": "Partners",
+    "poll": "Poll",
     "sections": {
       "upcoming": "Upcoming",
       "past": "Past"
@@ -1907,6 +1908,11 @@
     "empty": "No polls yet",
     "emptyHint": "Suggest several dates and let members answer.",
     "adminOnly": "Group admins only",
+    "memberNotifyInfo": "The poll will show up under \"Open polls\" for every group member. An admin can send the invitation email.",
+    "memberHint": "Only a group admin can turn the poll into an event.",
+    "emptyHintMember": "Propose several dates to your group, for example for an off-club round.",
+    "noGroup": "You're not in any group.",
+    "fieldGroup": "Group",
     "status_open": "Open",
     "status_closed": "Closed",
     "status_converted": "Event created",

@@ -32,6 +32,19 @@ export default function PollForm({ groupId, pollId }: { groupId: string; pollId?
   const [loading,     setLoading]     = useState(editing)
   const [saving,      setSaving]      = useState(false)
   const [error,       setError]       = useState('')
+  const [isOwner,     setIsOwner]     = useState(false)
+
+  // L'envoi d'emails au groupe reste réservé aux administrateurs
+  useEffect(() => {
+    (async () => {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) return
+      const { data: player } = await supabase.from('players').select('id').eq('user_id', user.id).maybeSingle()
+      if (!player) return
+      const { data: gp } = await supabase.from('groups_players').select('role').eq('group_id', groupId).eq('player_id', player.id).maybeSingle()
+      setIsOwner(gp?.role === 'owner')
+    })()
+  }, [groupId])
 
   useEffect(() => { if (pollId) loadExisting(pollId) }, [pollId]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -127,7 +140,7 @@ export default function PollForm({ groupId, pollId }: { groupId: string; pollId?
         currentPollId = poll.id
       }
 
-      if (notify) await notifyMembers(currentPollId)
+      if (notify && isOwner) await notifyMembers(currentPollId)
       window.location.href = `/groups/${groupId}/polls/${currentPollId}`
     } catch (err: any) {
       setError(err.message ?? t('polls.errGeneric'))
@@ -203,10 +216,14 @@ export default function PollForm({ groupId, pollId }: { groupId: string; pollId?
           <input type="date" value={deadline} onChange={e => setDeadline(e.target.value)} className={inputClass} />
         </div>
 
-        <label className="flex items-start gap-2.5 text-[13px] text-slate-700 cursor-pointer">
-          <input type="checkbox" checked={notify} onChange={e => setNotify(e.target.checked)} className="mt-0.5 w-4 h-4" />
-          <span>{editing ? t('polls.resendNotify') : t('polls.notifyNow')}</span>
-        </label>
+        {isOwner ? (
+          <label className="flex items-start gap-2.5 text-[13px] text-slate-700 cursor-pointer">
+            <input type="checkbox" checked={notify} onChange={e => setNotify(e.target.checked)} className="mt-0.5 w-4 h-4" />
+            <span>{editing ? t('polls.resendNotify') : t('polls.notifyNow')}</span>
+          </label>
+        ) : (
+          <p className="text-[12px] text-slate-600 bg-[#EBF3FC] rounded-xl px-3 py-2.5">{t('polls.memberNotifyInfo')}</p>
+        )}
 
         {error && <p className="text-[13px] text-[#A32D2D]">{error}</p>}
 

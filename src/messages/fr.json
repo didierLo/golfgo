@@ -47,6 +47,7 @@
     "subtitle": "{upcoming} à venir · {past} passés",
     "partners": "Mes partenaires",
     "partnersMobile": "Partenaires",
+    "poll": "Sondage",
     "sections": {
       "upcoming": "À venir",
       "past": "Passés"
@@ -1905,6 +1906,11 @@
     "empty": "Aucun sondage pour l'instant",
     "emptyHint": "Propose plusieurs dates et laisse les membres répondre.",
     "adminOnly": "Réservé aux administrateurs du groupe",
+    "memberNotifyInfo": "Le sondage apparaîtra dans « Sondages en cours » de chaque membre du groupe. Un administrateur peut envoyer l'email d'invitation.",
+    "memberHint": "Seul un administrateur du groupe peut transformer le sondage en événement.",
+    "emptyHintMember": "Propose plusieurs dates à ton groupe, par exemple pour un hors club.",
+    "noGroup": "Tu ne fais partie d'aucun groupe.",
+    "fieldGroup": "Groupe",
     "status_open": "En cours",
     "status_closed": "Clôturé",
     "status_converted": "Événement créé",

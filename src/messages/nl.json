@@ -47,6 +47,7 @@
     "subtitle": "{upcoming} komende · {past} voorbije",
     "partners": "Mijn partners",
     "partnersMobile": "Partners",
+    "poll": "Poll",
     "sections": {
       "upcoming": "Komende",
       "past": "Voorbije"
@@ -1904,6 +1905,11 @@
     "empty": "Nog geen peilingen",
     "emptyHint": "Stel meerdere data voor en laat de leden antwoorden.",
     "adminOnly": "Alleen voor groepsbeheerders",
+    "memberNotifyInfo": "De poll verschijnt bij elk groepslid onder \"Lopende polls\". Een beheerder kan de uitnodiging per e-mail versturen.",
+    "memberHint": "Alleen een groepsbeheerder kan de poll omzetten in een evenement.",
+    "emptyHintMember": "Stel je groep meerdere data voor, bijvoorbeeld voor een ronde buiten de club.",
+    "noGroup": "Je maakt geen deel uit van een groep.",
+    "fieldGroup": "Groep",
     "status_open": "Lopend",
     "status_closed": "Afgesloten",
     "status_converted": "Evenement aangemaakt",

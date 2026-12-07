@@ -47,6 +47,7 @@
     "subtitle": "{upcoming} próximos · {past} pasados",
     "partners": "Mis compañeros",
     "partnersMobile": "Compañeros",
+    "poll": "Encuesta",
     "sections": {
       "upcoming": "Próximos",
       "past": "Pasados"
@@ -1906,6 +1907,11 @@
     "empty": "Aún no hay encuestas",
     "emptyHint": "Proponga varias fechas y deje que los miembros respondan.",
     "adminOnly": "Solo para administradores del grupo",
+    "memberNotifyInfo": "La encuesta aparecerá en «Encuestas en curso» de cada miembro del grupo. Un administrador puede enviar el correo de invitación.",
+    "memberHint": "Solo un administrador del grupo puede convertir la encuesta en un evento.",
+    "emptyHintMember": "Propón varias fechas a tu grupo, por ejemplo para una salida fuera del club.",
+    "noGroup": "No perteneces a ningún grupo.",
+    "fieldGroup": "Grupo",
     "status_open": "En curso",
     "status_closed": "Cerrada",
     "status_converted": "Evento creado",

@@ -9,7 +9,7 @@ import ClubLinks from '@/components/polls/ClubLinks'
 const supabase = createClient()
 
 type Answer = 'yes' | 'maybe' | 'no'
-type Poll    = { id: string; title: string; description: string | null; location: string | null; deadline: string | null; status: 'open' | 'closed' | 'converted'; event_id: string | null; clubs: { name: string; website: string | null; region: string | null; country: string | null; courses: { course_name: string | null }[] | null } | null }
+type Poll    = { id: string; created_by: string | null; title: string; description: string | null; location: string | null; deadline: string | null; status: 'open' | 'closed' | 'converted'; event_id: string | null; clubs: { name: string; website: string | null; region: string | null; country: string | null; courses: { course_name: string | null }[] | null } | null }
 type Option  = { id: string; starts_at: string }
 type Member  = { player_id: string; first_name: string; surname: string }
 type Vote    = { option_id: string; player_id: string; answer: Answer }
@@ -29,6 +29,7 @@ export default function PollDetailPage() {
   const [votes,   setVotes]   = useState<Vote[]>([])
   const [loading, setLoading] = useState(true)
   const [isOwner, setIsOwner] = useState(false)
+  const [userId,  setUserId]  = useState<string | null>(null)
   const [busy,    setBusy]    = useState(false)
   const [notice,  setNotice]  = useState<string | null>(null)
 
@@ -38,6 +39,7 @@ export default function PollDetailPage() {
     setLoading(true)
     const { data: { user } } = await supabase.auth.getUser()
     if (user) {
+      setUserId(user.id)
       const { data: player } = await supabase.from('players').select('id').eq('user_id', user.id).single()
       if (player) {
         const { data: gp } = await supabase.from('groups_players').select('role').eq('group_id', groupId).eq('player_id', player.id).single()
@@ -45,17 +47,16 @@ export default function PollDetailPage() {
       }
     }
     const [{ data: p }, { data: o }, { data: m }, { data: v }] = await Promise.all([
-      supabase.from('polls').select('id, title, description, location, deadline, status, event_id, clubs(name, website, region, country, courses(course_name))').eq('id', pollId).maybeSingle(),
+      supabase.from('polls').select('id, created_by, title, description, location, deadline, status, event_id, clubs(name, website, region, country, courses(course_name))').eq('id', pollId).maybeSingle(),
       supabase.from('poll_options').select('id, starts_at').eq('poll_id', pollId).order('starts_at'),
-      supabase.from('groups_players').select('player_id, players(first_name, surname)').eq('group_id', groupId).neq('role', 'guest'),
+      supabase.rpc('poll_members', { p_poll_id: pollId }),
       supabase.from('poll_votes').select('option_id, player_id, answer').eq('poll_id', pollId),
     ])
     setPoll(p ? ({ ...p, clubs: Array.isArray((p as any).clubs) ? (p as any).clubs[0] ?? null : (p as any).clubs ?? null } as Poll) : null)
     setOptions((o ?? []) as Option[])
-    setMembers((m ?? []).map((r: any) => {
-      const pl = Array.isArray(r.players) ? r.players[0] : r.players
-      return { player_id: r.player_id, first_name: pl?.first_name ?? '', surname: pl?.surname ?? '' }
-    }).sort((a: Member, b: Member) => `${a.surname} ${a.first_name}`.localeCompare(`${b.surname} ${b.first_name}`)))
+    setMembers(((m ?? []) as any[]).map((r: any) => (
+      { player_id: r.player_id, first_name: r.first_name ?? '', surname: r.surname ?? '' }
+    )).sort((a: Member, b: Member) => `${a.surname} ${a.first_name}`.localeCompare(`${b.surname} ${b.first_name}`)))
     setVotes((v ?? []) as Vote[])
     setLoading(false)
   }
@@ -124,7 +125,8 @@ export default function PollDetailPage() {
   }
 
   if (loading) return <div className="p-6 space-y-3">{[1, 2, 3].map(i => <div key={i} className="h-16 bg-white/40 rounded-xl animate-pulse" />)}</div>
-  if (!poll || !isOwner) return <div className="p-6 max-w-lg"><p className="text-[14px] text-slate-700">{t('polls.adminOnly')}</p></div>
+  const isCreator = !!poll && !!userId && poll.created_by === userId
+  if (!poll || (!isOwner && !isCreator)) return <div className="p-6 max-w-lg"><p className="text-[14px] text-slate-700">{t('polls.adminOnly')}</p></div>
 
   return (
     <div className="p-5 sm:p-6 max-w-3xl">
@@ -189,7 +191,7 @@ export default function PollDetailPage() {
                 </td>
               ))}
             </tr>
-            {poll.status !== 'converted' && (
+            {poll.status !== 'converted' && isOwner && (
               <tr>
                 <td className="sticky left-0 bg-white" />
                 {options.map(o => (
@@ -205,10 +207,10 @@ export default function PollDetailPage() {
           </tfoot>
         </table>
       </div>
-      <p className="text-[11px] text-slate-500 mt-2">{t('polls.convertHint')}</p>
+      <p className="text-[11px] text-slate-500 mt-2">{isOwner ? t('polls.convertHint') : t('polls.memberHint')}</p>
 
       <div className="flex flex-wrap gap-2 mt-5">
-        {poll.status === 'open' && (
+        {poll.status === 'open' && isOwner && (
           <button onClick={remind} disabled={busy || pending === 0}
             className="text-[13px] font-semibold px-4 py-2.5 rounded-xl bg-[#185FA5] text-white hover:bg-[#0C447C] disabled:opacity-40 transition-colors">
             {busy ? t('polls.reminding') : t('polls.remind', { count: pending })}

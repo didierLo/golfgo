@@ -47,6 +47,7 @@
     "subtitle": "{upcoming} bevorstehende · {past} vergangene",
     "partners": "Meine Partner",
     "partnersMobile": "Partner",
+    "poll": "Umfrage",
     "sections": {
       "upcoming": "Bevorstehende",
       "past": "Vergangene"
@@ -1907,6 +1908,11 @@
     "empty": "Noch keine Umfragen",
     "emptyHint": "Schlagen Sie mehrere Termine vor und lassen Sie die Mitglieder antworten.",
     "adminOnly": "Nur für Gruppenadministratoren",
+    "memberNotifyInfo": "Die Umfrage erscheint bei jedem Gruppenmitglied unter „Laufende Umfragen\". Ein Admin kann die Einladung per E-Mail versenden.",
+    "memberHint": "Nur ein Gruppen-Admin kann die Umfrage in eine Veranstaltung umwandeln.",
+    "emptyHintMember": "Schlage deiner Gruppe mehrere Termine vor, zum Beispiel für eine Runde außerhalb des Clubs.",
+    "noGroup": "Du gehörst keiner Gruppe an.",
+    "fieldGroup": "Gruppe",
     "status_open": "Läuft",
     "status_closed": "Beendet",
     "status_converted": "Veranstaltung erstellt",
