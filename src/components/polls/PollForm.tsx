@@ -4,12 +4,13 @@
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useTranslations } from 'next-intl'
+import { saveLastClubFilter, validLastClubFilter } from '@/lib/lastClubFilter'
 
 const supabase = createClient()
 const inputClass = "w-full border border-slate-200 rounded-xl px-3 py-2.5 text-[13px] text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#185FA5]/30 focus:border-[#185FA5] bg-white"
 const labelClass = "block text-[12px] font-semibold text-slate-700 mb-1.5"
 
-type ClubHit = { id: string; name: string; country: string }
+type ClubRow = { id: string; name: string; country: string; region: string | null }
 type ExistingOption = { id: string; starts_at: string }
 
 // Valeur d'un <input type="datetime-local"> à partir d'une date enregistrée (heure belge lue en UTC)
@@ -23,8 +24,9 @@ export default function PollForm({ groupId, pollId }: { groupId: string; pollId?
   const [description, setDescription] = useState(editing ? '' : t('polls.defaultQuestion'))
   const [location,    setLocation]    = useState('')
   const [clubId,      setClubId]      = useState<string | null>(null)
-  const [clubQuery,   setClubQuery]   = useState('')
-  const [clubHits,    setClubHits]    = useState<ClubHit[]>([])
+  const [clubs,       setClubs]       = useState<ClubRow[]>([])
+  const [country,     setCountry]     = useState('')
+  const [region,      setRegion]      = useState('')
   const [dates,       setDates]       = useState<string[]>([''])
   const [existing,    setExisting]    = useState<ExistingOption[]>([])
   const [deadline,    setDeadline]    = useState('')
@@ -46,20 +48,34 @@ export default function PollForm({ groupId, pollId }: { groupId: string; pollId?
     })()
   }, [groupId])
 
+  // Liste des clubs : pays → région → club, comme dans la page Clubs
+  useEffect(() => {
+    supabase.from('clubs').select('id, name, country, region').order('country, name').then(({ data }) => {
+      const list = (data ?? []) as ClubRow[]
+      setClubs(list)
+      if (!pollId) { const last = validLastClubFilter(list); setCountry(last.country); setRegion(last.region) }
+    })
+  }, [pollId])
+
+  // En modification : on se place sur le pays et la région du club déjà choisi
+  useEffect(() => {
+    if (!clubId || clubs.length === 0) return
+    const c = clubs.find(x => x.id === clubId)
+    if (c) { setCountry(c.country || 'OTHER'); setRegion(c.region ?? '') }
+  }, [clubId, clubs])
+
   useEffect(() => { if (pollId) loadExisting(pollId) }, [pollId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function loadExisting(id: string) {
     const [{ data: p }, { data: o }] = await Promise.all([
-      supabase.from('polls').select('title, description, location, club_id, deadline, clubs(name)').eq('id', id).maybeSingle(),
+      supabase.from('polls').select('title, description, location, club_id, deadline').eq('id', id).maybeSingle(),
       supabase.from('poll_options').select('id, starts_at').eq('poll_id', id).order('starts_at'),
     ])
     if (p) {
-      const club = Array.isArray((p as any).clubs) ? (p as any).clubs[0] : (p as any).clubs
       setTitle(p.title ?? '')
       setDescription(p.description ?? '')
       setLocation(p.location ?? '')
       setClubId(p.club_id ?? null)
-      setClubQuery(club?.name ?? '')
       setDeadline(p.deadline ?? '')
     }
     setExisting((o ?? []) as ExistingOption[])
@@ -67,15 +83,13 @@ export default function PollForm({ groupId, pollId }: { groupId: string; pollId?
     setLoading(false)
   }
 
-  async function searchClubs(q: string) {
-    setClubQuery(q)
-    if (q.trim().length < 2) { setClubHits([]); return }
-    const { data } = await supabase.from('clubs').select('id, name, country').ilike('name', `%${q.trim()}%`).order('name').limit(8)
-    setClubHits((data ?? []) as ClubHit[])
-  }
+  const regionsOfCountry = [...new Set(clubs.filter(c => (c.country || 'OTHER') === country && c.region).map(c => c.region as string))].sort((a, b) => a.localeCompare(b, 'fr'))
+  const clubsOfSelection = clubs.filter(c => (c.country || 'OTHER') === country && (!region || c.region === region))
 
-  function pickClub(c: ClubHit) {
-    setClubId(c.id); setLocation(c.name); setClubQuery(c.name); setClubHits([])
+  function pickClub(id: string) {
+    const c = clubs.find(x => x.id === id)
+    if (!c) { setClubId(null); return }
+    setClubId(c.id); setLocation(c.name)
     if (!title.trim()) setTitle(`${t('polls.titlePrefix')} ${c.name}`)
   }
 
@@ -156,22 +170,26 @@ export default function PollForm({ groupId, pollId }: { groupId: string; pollId?
 
       {/* Carte blanche : les champs restent lisibles quel que soit le fond de l'application */}
       <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col gap-5">
-        <div className="relative">
+        <div>
           <label className={labelClass}>{t('polls.fieldClub')}</label>
-          <input value={clubQuery} onChange={e => { setClubId(null); searchClubs(e.target.value) }}
-            placeholder={t('polls.clubSearchPlaceholder')} className={inputClass} />
-          {clubHits.length > 0 && (
-            <div className="absolute z-10 left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden">
-              {clubHits.map(c => (
-                <button type="button" key={c.id} onClick={() => pickClub(c)}
-                  className="w-full text-left px-3 py-2.5 text-[13px] text-slate-800 hover:bg-slate-50 flex justify-between gap-2">
-                  <span className="truncate">{c.name}</span><span className="text-slate-400 shrink-0">{c.country}</span>
-                </button>
-              ))}
-            </div>
-          )}
-          <p className="text-[11px] text-slate-500 mt-1">{t('polls.clubSearchHint')}</p>
-          <p className="text-[11px] text-slate-500 mt-0.5">{t('polls.clubHint')}</p>
+          <div className="flex gap-2">
+            <select value={country} onChange={e => { setCountry(e.target.value); setRegion(''); setClubId(null); saveLastClubFilter(e.target.value, '') }}
+              className={inputClass.replace('w-full', 'w-[5.5rem] shrink-0')}>
+              <option value="">🌍 {t('clubs.country')}</option>
+              {[...new Set(clubs.map(c => c.country || 'OTHER'))].sort().map(c => <option key={c} value={c}>{c}</option>)}
+            </select>
+            <select value={region} onChange={e => { setRegion(e.target.value); setClubId(null); saveLastClubFilter(country, e.target.value) }}
+              disabled={!country || regionsOfCountry.length === 0} className={inputClass.replace('w-full', 'w-[8.5rem] shrink-0')}>
+              <option value="">{t('clubs.allRegions')}</option>
+              {regionsOfCountry.map(r => <option key={r} value={r}>{r}</option>)}
+            </select>
+            <select value={clubId ?? ''} onChange={e => pickClub(e.target.value)} disabled={!country}
+              className={inputClass.replace('w-full', 'flex-1 min-w-0')}>
+              <option value="">{t('addEvent.chooseClub')}</option>
+              {clubsOfSelection.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </div>
+          <p className="text-[11px] text-slate-500 mt-1">{t('polls.clubHint')}</p>
         </div>
 
         <div>
