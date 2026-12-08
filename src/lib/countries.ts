@@ -7,7 +7,7 @@ export const COUNTRIES = [
   { code: 'IT', flag: '🇮🇹' }, { code: 'CH', flag: '🇨🇭' }, { code: 'AT', flag: '🇦🇹' },
   { code: 'MA', flag: '🇲🇦' }, { code: 'TN', flag: '🇹🇳' }, { code: 'EG', flag: '🇪🇬' },
   { code: 'TR', flag: '🇹🇷' }, { code: 'AE', flag: '🇦🇪' }, { code: 'MU', flag: '🇲🇺' },
-  { code: 'ZA', flag: '🇿🇦' }, { code: 'TH', flag: '🇹🇭' }, { code: 'ID', flag: '🇮🇩' },
+  { code: 'ZA', flag: '🇿🇦' }, { code: 'TH', flag: '🇹🇭' }, { code: 'ID', flag: '🇮🇩' }, { code: 'CD', flag: '🇨🇩' },
   { code: 'US', flag: '🇺🇸' }, { code: 'OTHER', flag: '🌍' },
 ] as const
 
@@ -26,7 +26,7 @@ export const COUNTRY_NAME_TO_CODE: Record<string, string> = {
   turkey: 'TR', turkiye: 'TR', 'türkiye': 'TR', turquie: 'TR',
   'united arab emirates': 'AE', uae: 'AE', mauritius: 'MU', maurice: 'MU',
   'south africa': 'ZA', 'afrique du sud': 'ZA', thailand: 'TH', 'thaïlande': 'TH',
-  indonesia: 'ID', 'indonésie': 'ID', 'united states': 'US', usa: 'US', 'états-unis': 'US',
+  indonesia: 'ID', 'congo (rdc)': 'CD', 'rd congo': 'CD', 'dr congo': 'CD', 'république démocratique du congo': 'CD', 'indonésie': 'ID', 'united states': 'US', usa: 'US', 'états-unis': 'US',
 }
 
 // Best-effort : déduit un code pays à partir d'une adresse texte.
