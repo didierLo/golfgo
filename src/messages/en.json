@@ -2029,6 +2029,7 @@
     "gross": "Gross",
     "save": "Save",
     "saved": "Ringer saved",
+    "savedShort": "Saved",
     "discardConfirm": "Leave without saving your changes?",
     "loadError": "Could not load the Ringer. Please try again.",
     "saveError": "Could not save. Please try again.",

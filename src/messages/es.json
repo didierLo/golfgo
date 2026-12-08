@@ -2028,6 +2028,7 @@
     "gross": "Bruto",
     "save": "Guardar",
     "saved": "Ringer guardado",
+    "savedShort": "Guardado",
     "discardConfirm": "¿Salir sin guardar los cambios?",
     "loadError": "No se pudo cargar el Ringer. Inténtelo de nuevo.",
     "saveError": "No se pudo guardar. Inténtelo de nuevo.",

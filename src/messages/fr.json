@@ -2027,6 +2027,7 @@
     "gross": "Brut",
     "save": "Enregistrer",
     "saved": "Ringer enregistré",
+    "savedShort": "Enregistré",
     "discardConfirm": "Quitter sans enregistrer vos modifications ?",
     "loadError": "Impossible de charger le Ringer. Réessayez.",
     "saveError": "Impossible d'enregistrer. Réessayez.",

@@ -2026,6 +2026,7 @@
     "gross": "Bruto",
     "save": "Opslaan",
     "saved": "Ringer opgeslagen",
+    "savedShort": "Opgeslagen",
     "discardConfirm": "Verlaten zonder uw wijzigingen op te slaan?",
     "loadError": "De Ringer kon niet worden geladen. Probeer opnieuw.",
     "saveError": "Opslaan mislukt. Probeer opnieuw.",

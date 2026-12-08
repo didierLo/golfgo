@@ -85,6 +85,8 @@ export default function RingerPage() {
   const person = people.find(p => p.id === playerId) ?? null
   const ringer = ringers.find(r => r.id === selectedId) ?? null
   const dirty = Object.keys(draft).length > 0
+  const [justSaved, setJustSaved] = useState(false)
+  useEffect(() => { if (dirty) setJustSaved(false) }, [dirty])
 
   const defaultTee = (list: TeeInfo[], p: Person | null) =>
     (p?.default_tee_color ? findDefaultTee(list, p.default_tee_color, p.gender ?? undefined) : undefined) ?? list[0]
@@ -261,7 +263,7 @@ export default function RingerPage() {
       const { error: e2 } = await supabase.from('ringers').update({ holes: next }).eq('id', ringer.id).select('id').single()
       if (e2) throw e2
       setRingers(list => list.map(r => r.id === ringer.id ? { ...r, holes: next } : r))
-      setDraft({}); setFix(false)
+      setDraft({}); setFix(false); setJustSaved(true)
       toast.success(t('saved'))
     } catch (e) {
       Sentry.captureException(e)
@@ -502,8 +504,8 @@ export default function RingerPage() {
           </div>
 
           <button type="button" onClick={save} disabled={saving || !dirty}
-            className="w-full h-14 rounded-xl bg-[#185FA5] text-white text-[17px] font-bold mb-3 disabled:bg-slate-300 disabled:text-slate-600">
-            {saving ? '…' : t('save')}
+            className={`w-full h-14 rounded-xl text-white text-[17px] font-bold mb-3 ${justSaved && !dirty ? 'bg-green-600 disabled:bg-green-600 disabled:text-white' : 'bg-[#185FA5] disabled:bg-slate-300 disabled:text-slate-600'}`}>
+            {saving ? '…' : justSaved && !dirty ? `✓ ${t('savedShort')}` : t('save')}
           </button>
 
           {fromCard.size > 0 && <p className="text-[12px] text-slate-700 on-bg mb-3">📋 {t('fromCard')}</p>}
@@ -530,8 +532,8 @@ export default function RingerPage() {
               <button type="button" onClick={() => { setDraft({}); setFix(false) }} className="text-[13px] font-semibold text-slate-600">{t('cancel')}</button>
             )}
             <button type="button" onClick={save} disabled={saving || !dirty}
-              className="h-12 px-5 rounded-xl bg-[#185FA5] text-white text-[15px] font-bold disabled:bg-slate-300 disabled:text-slate-600">
-              {saving ? '…' : t('save')}
+              className={`h-12 px-5 rounded-xl text-white text-[15px] font-bold ${justSaved && !dirty ? 'bg-green-600 disabled:bg-green-600 disabled:text-white' : 'bg-[#185FA5] disabled:bg-slate-300 disabled:text-slate-600'}`}>
+              {saving ? '…' : justSaved && !dirty ? `✓ ${t('savedShort')}` : t('save')}
             </button>
           </div>
         </>
