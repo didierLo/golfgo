@@ -462,7 +462,8 @@
       "samePlayer": "Derselbe Spieler",
       "alreadyExists": "Einschränkung existiert bereits",
       "groupPairs": "Zwei Spieler",
-      "groupPosition": "Ein Spieler"
+      "groupPosition": "Ein Spieler",
+      "alsoAdjacent": "+ Aufeinanderfolgende Flights"
     },
     "forbidden": {
       "title": "Vermeiden",
@@ -479,7 +480,8 @@
       "desc": "Diese Spieler werden in zwei aufeinanderfolgende Flights gesetzt (nicht zusammen, aber ohne lange Wartezeit)",
       "warningTitle": "{count, plural, one {# Paar „aufeinanderfolgende Flights“ nicht eingehalten} other {# Paare „aufeinanderfolgende Flights“ nicht eingehalten}}",
       "warningItem": "{a} und {b} sind nicht in aufeinanderfolgenden Flights (Flights {fa} und {fb})",
-      "warningHint": "Verschieben Sie einen der beiden Spieler, damit sie in zwei aufeinanderfolgenden Flights spielen."
+      "warningHint": "Verschieben Sie einen der beiden Spieler, damit sie in zwei aufeinanderfolgenden Flights spielen.",
+      "toggle": "Aufeinanderfolgend"
     },
     "empty": "Noch keine Einschränkungen",
     "remove": "Entfernen"

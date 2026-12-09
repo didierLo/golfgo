@@ -461,7 +461,8 @@
       "samePlayer": "Dezelfde speler",
       "alreadyExists": "Beperking bestaat al",
       "groupPairs": "Twee spelers",
-      "groupPosition": "Eén speler"
+      "groupPosition": "Eén speler",
+      "alsoAdjacent": "+ Opeenvolgende flights"
     },
     "forbidden": {
       "title": "Vermijden",
@@ -478,7 +479,8 @@
       "desc": "Deze spelers worden in twee opeenvolgende flights geplaatst (niet samen, maar zonder lange wachttijd)",
       "warningTitle": "{count, plural, one {# koppel «opeenvolgende flights» niet gerespecteerd} other {# koppels «opeenvolgende flights» niet gerespecteerd}}",
       "warningItem": "{a} en {b} zitten niet in opeenvolgende flights (flights {fa} en {fb})",
-      "warningHint": "Verplaats een van de twee spelers zodat ze in twee opeenvolgende flights zitten."
+      "warningHint": "Verplaats een van de twee spelers zodat ze in twee opeenvolgende flights zitten.",
+      "toggle": "Opeenvolgend"
     },
     "empty": "Nog geen beperkingen",
     "remove": "Verwijderen"

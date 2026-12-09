@@ -462,7 +462,8 @@
       "samePlayer": "El mismo jugador",
       "alreadyExists": "La restricción ya existe",
       "groupPairs": "Dos jugadores",
-      "groupPosition": "Un jugador"
+      "groupPosition": "Un jugador",
+      "alsoAdjacent": "+ Flights consecutivos"
     },
     "forbidden": {
       "title": "Evitar",
@@ -479,7 +480,8 @@
       "desc": "Estos jugadores se colocarán en dos flights seguidos (no juntos, pero sin una larga espera)",
       "warningTitle": "{count, plural, one {# pareja de «flights consecutivos» no respetada} other {# parejas de «flights consecutivos» no respetadas}}",
       "warningItem": "{a} y {b} no están en flights consecutivos (flights {fa} y {fb})",
-      "warningHint": "Mueva a uno de los dos jugadores para que estén en dos flights seguidos."
+      "warningHint": "Mueva a uno de los dos jugadores para que estén en dos flights seguidos.",
+      "toggle": "Consecutivos"
     },
     "empty": "Aún no hay restricciones",
     "remove": "Eliminar"

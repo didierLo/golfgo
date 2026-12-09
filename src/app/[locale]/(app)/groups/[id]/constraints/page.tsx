@@ -45,6 +45,7 @@ export default function ConstraintsPage() {
   const [playerB, setPlayerB] = useState('')
   const [type,    setType]    = useState<AnyType>('forbidden')
   const [adding,  setAdding]  = useState(false)
+  const [alsoAdjacent, setAlsoAdjacent] = useState(false)   // case « + flights successifs » (type Éviter)
   const [loading, setLoading] = useState(true)
   const [isAdmin, setIsAdmin] = useState(false)
 
@@ -130,18 +131,50 @@ async function load() {
 
     if (!playerB) return
     if (playerA === playerB) { alert(t('constraints.add.samePlayer')); return }
-    const exists = pairs.find(p =>
+
+    // Une même paire peut cumuler « Éviter » et « Flights successifs » (ex. des époux), mais pas « Éviter » et « Préférer ».
+    const samePair = pairs.filter(p =>
       (p.player_a === playerA && p.player_b === playerB) ||
       (p.player_a === playerB && p.player_b === playerA)
     )
-    if (exists) { alert(t('constraints.add.alreadyExists')); return }
-    setAdding(true)
-    await supabase.from('player_pair_constraints').insert({
-      group_id: groupId, player_a: playerA, player_b: playerB, constraint_type: type,
+    const has = (c: ConstraintType) => samePair.some(p => p.constraint_type === c)
+    const wanted: ConstraintType[] = [type as ConstraintType]
+    if (type === 'forbidden' && alsoAdjacent) wanted.push('adjacent')
+
+    const toInsert = wanted.filter(c => {
+      if (has(c)) return false
+      if (c === 'forbidden' && has('preferred')) return false
+      if (c === 'preferred' && has('forbidden')) return false
+      if (c === 'adjacent' && has('preferred')) return false
+      return true
     })
-    setPlayerA(''); setPlayerB('')
+    if (toInsert.length === 0) { alert(t('constraints.add.alreadyExists')); return }
+
+    setAdding(true)
+    await supabase.from('player_pair_constraints').insert(
+      toInsert.map(c => ({ group_id: groupId, player_a: playerA, player_b: playerB, constraint_type: c })),
+    )
+    setPlayerA(''); setPlayerB(''); setAlsoAdjacent(false)
     setAdding(false)
     load()
+  }
+
+  // Bouton « Successifs » d'une paire de la liste Éviter : ajoute ou retire d'un clic la contrainte « flights successifs ».
+  async function toggleAdjacent(p: Pair) {
+    const existing = adjacentOf(p)
+    if (existing) {
+      await supabase.from('player_pair_constraints').delete().eq('id', existing.id)
+    } else {
+      await supabase.from('player_pair_constraints').insert({
+        group_id: groupId, player_a: p.player_a, player_b: p.player_b, constraint_type: 'adjacent',
+      })
+    }
+    load()
+  }
+
+  function adjacentOf(p: Pair) {
+    return pairs.find(x => x.constraint_type === 'adjacent' &&
+      ((x.player_a === p.player_a && x.player_b === p.player_b) || (x.player_a === p.player_b && x.player_b === p.player_a)))
   }
 
   async function removeConstraint(id: string) {
@@ -157,6 +190,9 @@ async function load() {
   const forbidden = pairs.filter(p => p.constraint_type === 'forbidden')
   const preferred = pairs.filter(p => p.constraint_type === 'preferred')
   const adjacent  = pairs.filter(p => p.constraint_type === 'adjacent')
+  // Les paires « Éviter » qui sont aussi « successifs » sont déjà marquées dans la liste Éviter : on ne les répète pas.
+  const adjacentOnly = adjacent.filter(a => !forbidden.some(f =>
+    (f.player_a === a.player_a && f.player_b === a.player_b) || (f.player_a === a.player_b && f.player_b === a.player_a)))
   const posFirst  = posRows.filter(r => r.preference === 'first')
   const posLast   = posRows.filter(r => r.preference === 'last')
 
@@ -164,13 +200,16 @@ async function load() {
   const groups: ListGroup[] = [
     { key: 'forbidden', title: t('constraints.forbidden.title'), description: t('constraints.forbidden.desc'),
       color: { bg: '#FCEBEB', text: '#A32D2D', border: '#F7C1C1' },
-      items: forbidden.map(p => ({ id: p.id, label: pairLabel(p, '×'), onRemove: () => removeConstraint(p.id) })) },
+      items: forbidden.map(p => ({
+        id: p.id, label: pairLabel(p, '×'), onRemove: () => removeConstraint(p.id),
+        toggle: { label: t('constraints.adjacent.toggle'), title: t('constraints.adjacent.title'), on: !!adjacentOf(p), onClick: () => toggleAdjacent(p) },
+      })) },
     { key: 'preferred', title: t('constraints.preferred.title'), description: t('constraints.preferred.desc'),
       color: { bg: '#EAF3DE', text: '#3B6D11', border: '#C0DD97' },
       items: preferred.map(p => ({ id: p.id, label: pairLabel(p, '×'), onRemove: () => removeConstraint(p.id) })) },
     { key: 'adjacent', title: t('constraints.adjacent.title'), description: t('constraints.adjacent.desc'),
       color: { bg: '#F3EEFB', text: '#5B3A9B', border: '#D9C9F2' },
-      items: adjacent.map(p => ({ id: p.id, label: pairLabel(p, '↔'), onRemove: () => removeConstraint(p.id) })) },
+      items: adjacentOnly.map(p => ({ id: p.id, label: pairLabel(p, '↔'), onRemove: () => removeConstraint(p.id) })) },
     { key: 'first', title: t('flightPositionPref.settings.firstTitle'), description: t('flightPositionPref.settings.firstDesc'),
       color: { bg: '#EBF3FC', text: '#185FA5', border: '#B5D4F4' },
       items: posFirst.map(r => ({ id: r.player_id, label: nameOf(r.player_id, r.players), onRemove: () => removePositionPref(r.player_id) })) },
@@ -222,7 +261,7 @@ async function load() {
           {/* Type en premier : il décide s'il faut un ou deux joueurs */}
           <div className="flex flex-col gap-1.5">
             <label className="text-[12px] font-semibold text-slate-600">{t('constraints.add.type')}</label>
-            <select value={type} onChange={e => { setType(e.target.value as AnyType); setPlayerB('') }}
+            <select value={type} onChange={e => { setType(e.target.value as AnyType); setPlayerB(''); setAlsoAdjacent(false) }}
               className="border border-slate-200 rounded-lg px-3 py-2 text-[13px] bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#185FA5]/30 focus:border-[#185FA5]">
               <optgroup label={t('constraints.add.groupPairs')}>
                 <option value="forbidden">{t('constraints.forbidden.title')}</option>
@@ -258,6 +297,14 @@ async function load() {
             </div>
           )}
 
+          {type === 'forbidden' && (
+            <label className="flex items-center gap-2 text-[12px] font-semibold text-slate-600 pb-2.5 cursor-pointer select-none">
+              <input type="checkbox" checked={alsoAdjacent} onChange={e => setAlsoAdjacent(e.target.checked)}
+                className="w-4 h-4 accent-[#5B3A9B]" />
+              {t('constraints.add.alsoAdjacent')}
+            </label>
+          )}
+
           <button onClick={addConstraint} disabled={adding || !playerA || (!isPositionType && !playerB)}
             className="bg-[#185FA5] text-white text-[13px] font-semibold px-5 py-2 rounded-lg hover:bg-[#0C447C] disabled:opacity-40 transition-colors">
             {adding ? t('constraints.add.adding') : t('constraints.add.add')}
@@ -280,7 +327,11 @@ async function load() {
   )
 }
 
-type ListItem  = { id: string; label: string; onRemove: () => void }
+type ListItem  = {
+  id: string; label: string; onRemove: () => void
+  /** Bouton à bascule optionnel (ex. « Successifs » sur une paire Éviter). */
+  toggle?: { label: string; title: string; on: boolean; onClick: () => void }
+}
 type ListGroup = {
   key: string
   title: string
@@ -308,6 +359,15 @@ function ConstraintGroup({ group, removeLabel }: { group: ListGroup; removeLabel
         {group.items.map(it => (
           <div key={it.id} className="flex items-center gap-3 border border-slate-100 rounded-lg px-4 py-2.5">
             <span className="text-[13px] font-medium text-slate-800 flex-1">{it.label}</span>
+            {it.toggle && (
+              <button onClick={it.toggle.onClick} title={it.toggle.title} aria-pressed={it.toggle.on}
+                className={`text-[11px] font-semibold px-3 py-1.5 rounded-lg border transition-colors shrink-0 ${
+                  it.toggle.on
+                    ? 'bg-[#F3EEFB] text-[#5B3A9B] border-[#D9C9F2]'
+                    : 'bg-white text-slate-400 border-slate-200 hover:text-slate-600'}`}>
+                {it.toggle.on ? '✓ ' : ''}{it.toggle.label}
+              </button>
+            )}
             <button onClick={it.onRemove}
               className="text-[11px] font-semibold text-red-500 border border-red-200 px-3 py-1.5 rounded-lg hover:bg-red-50 transition-colors shrink-0">
               {removeLabel}

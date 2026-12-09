@@ -463,7 +463,8 @@
       "samePlayer": "Le même joueur",
       "alreadyExists": "La contrainte existe déjà",
       "groupPairs": "Deux joueurs",
-      "groupPosition": "Un joueur"
+      "groupPosition": "Un joueur",
+      "alsoAdjacent": "+ Flights successifs"
     },
     "forbidden": {
       "title": "Eviter",
@@ -480,7 +481,8 @@
       "desc": "Ces joueurs seront placés dans deux flights qui se suivent (pas ensemble, mais sans longue attente)",
       "warningTitle": "{count, plural, one {# paire « flights successifs » non respectée} other {# paires « flights successifs » non respectées}}",
       "warningItem": "{a} et {b} ne sont pas dans des flights successifs (flights {fa} et {fb})",
-      "warningHint": "Déplacez un des deux joueurs pour qu'ils soient dans deux flights qui se suivent."
+      "warningHint": "Déplacez un des deux joueurs pour qu'ils soient dans deux flights qui se suivent.",
+      "toggle": "Successifs"
     },
     "empty": "Aucune contrainte pour le moment",
     "remove": "Supprimer"

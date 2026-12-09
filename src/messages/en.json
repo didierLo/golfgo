@@ -463,7 +463,8 @@
       "samePlayer": "Same player",
       "alreadyExists": "Constraint already exists",
       "groupPairs": "Two players",
-      "groupPosition": "One player"
+      "groupPosition": "One player",
+      "alsoAdjacent": "+ Consecutive flights"
     },
     "forbidden": {
       "title": "Avoid",
@@ -480,7 +481,8 @@
       "desc": "These players will be placed in two flights that follow each other (not together, but without a long wait)",
       "warningTitle": "{count, plural, one {# consecutive-flights pair not respected} other {# consecutive-flights pairs not respected}}",
       "warningItem": "{a} and {b} are not in consecutive flights (flights {fa} and {fb})",
-      "warningHint": "Move one of the two players so they are in two flights that follow each other."
+      "warningHint": "Move one of the two players so they are in two flights that follow each other.",
+      "toggle": "Consecutive"
     },
     "empty": "No constraints yet",
     "remove": "Remove"
