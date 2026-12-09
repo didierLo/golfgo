@@ -144,6 +144,21 @@ export async function POST(req: Request) {
       await sleep(EMAIL_SEND_DELAY_MS)
     }
 
+    // Mémorise l'envoi de la liste de départ : c'est ce qui « publie » les flights pour les joueurs
+    // (ils ne peuvent plus répondre Oui sur la page Participants). On garde la date du premier envoi.
+    // Client service : les droits d'un organisateur ne couvrent pas forcément cette colonne et le cron n'a pas de session.
+    if (sent + queued > 0) {
+      try {
+        const admin = createClient(
+          process.env.NEXT_PUBLIC_SUPABASE_URL!,
+          process.env.SUPABASE_SERVICE_ROLE_KEY!,
+          { auth: { persistSession: false } }
+        )
+        await admin.from('events').update({ teesheet_sent_at: new Date().toISOString() })
+          .eq('id', eventId).is('teesheet_sent_at', null)
+      } catch (e) { console.error('teesheet_sent_at:', e) }   // ne doit jamais empêcher la réponse
+    }
+
     return Response.json({ success: true, sent, skipped, queued, errors })
 
   } catch (error: any) {

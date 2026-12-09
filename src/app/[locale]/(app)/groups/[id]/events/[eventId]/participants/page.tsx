@@ -371,6 +371,10 @@ export default function ParticipantsPage() {
   const [maxParticipants,    setMaxParticipants]    = useState<number | null>(null)
   const [exporting,        setExporting]        = useState(false)
 
+  // Réponses des joueurs eux-mêmes : possibles jusqu'au départ du 1er flight ; « Oui » plus possible une fois les flights publiés.
+  const [flightsPublished, setFlightsPublished] = useState(false)   // la liste de départ a été envoyée aux joueurs (events.teesheet_sent_at)
+  const [firstTeeMs,       setFirstTeeMs]       = useState<number | null>(null)   // départ du 1er flight (heure « cadran UTC », comme starts_at)
+
   const [myPlayerId, setMyPlayerId] = useState<string | null>(null)
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
@@ -417,12 +421,13 @@ export default function ParticipantsPage() {
   async function loadParticipants(evId: string) {
   setLoading(true)
 
-  const [{ data, error }, { data: evData }] = await Promise.all([
+  const [{ data, error }, { data: evData }, { data: flightRows }] = await Promise.all([
     supabase
       .from('event_participants')
       .select(`player_id, status, responded_at, holes_played, holes_section, response_message, admin_note, extra_activity_count, players(first_name, surname, whs)`)
       .eq('event_id', evId),
-    supabase.from('events').select('extra_activity_label, max_participants').eq('id', evId).single(),
+    supabase.from('events').select('extra_activity_label, max_participants, starts_at, teesheet_sent_at').eq('id', evId).single(),
+    supabase.from('flights').select('flight_number, manual_start_at').eq('event_id', evId).order('flight_number'),
   ])
 
   if (error) { console.error(error); setLoading(false); return }
@@ -431,6 +436,20 @@ export default function ParticipantsPage() {
     setParticipants(clean as any)
     setExtraActivityLabel(evData?.extra_activity_label ?? null)
     setMaxParticipants(evData?.max_participants ?? null)
+
+    // Départ du 1er flight : celui de l'événement (starts_at) ou, s'il a été fixé à la main, l'heure du flight n° 1 ;
+    // si un autre flight a une heure manuelle plus tôt, c'est lui qui part en premier.
+    const flightsList = flightRows ?? []
+    // « Publiés » = la liste de départ a été envoyée (J-1 automatique ou envoi manuel). Des flights simplement enregistrés, que l'admin peut encore modifier, ne comptent pas.
+    setFlightsPublished(!!evData?.teesheet_sent_at)
+    if (evData?.starts_at) {
+      const base  = new Date(evData.starts_at).getTime()
+      const first = flightsList[0]?.manual_start_at ? new Date(flightsList[0].manual_start_at).getTime() : base
+      const manuals = flightsList.filter((f: any) => f.manual_start_at).map((f: any) => new Date(f.manual_start_at).getTime())
+      setFirstTeeMs(Math.min(first, ...manuals))
+    } else {
+      setFirstTeeMs(null)
+    }
     setLoading(false)
   }
 
@@ -500,6 +519,34 @@ export default function ParticipantsPage() {
     setParticipants(prev => prev.map(p =>
       p.player_id === playerId ? { ...p, holes_played: nextHoles, holes_section: nextSection } : p
     ))
+  }
+
+  // Heure actuelle à Bruxelles, exprimée comme starts_at (heure locale lue « en UTC ») pour pouvoir les comparer.
+  function brusselsNowMs(): number {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Europe/Brussels', hourCycle: 'h23',
+      year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+    }).formatToParts(new Date())
+    const g = (type: string) => Number(parts.find(x => x.type === type)?.value)
+    return Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute'))
+  }
+
+  // Un joueur (non admin) peut modifier SA réponse jusqu'au départ du 1er flight.
+  function canSelfEdit(p: Participant): boolean {
+    return !isOwner && !!myPlayerId && p.player_id === myPlayerId && firstTeeMs !== null && brusselsNowMs() < firstTeeMs
+  }
+
+  async function selfSetStatus(status: 'GOING' | 'DECLINED') {
+    if (!myPlayerId) return
+    const me = participants.find(p => p.player_id === myPlayerId)
+    if (!me || !canSelfEdit(me)) { loadParticipants(selectedEventId); return }
+    if (status === 'GOING' && flightsPublished) return                     // flights publiés : plus de « Oui »
+    if (status === 'DECLINED' && !confirm(t('participants.declineConfirm'))) return
+    // Complet → la base place automatiquement en liste d'attente ; un désistement fait monter le 1er de la liste et retire du flight.
+    await supabase.from('event_participants')
+      .update({ status, responded_at: new Date().toISOString() })
+      .eq('event_id', selectedEventId).eq('player_id', myPlayerId)
+    loadParticipants(selectedEventId)
   }
 
   async function removeParticipant(playerId: string) {
@@ -771,11 +818,11 @@ export default function ParticipantsPage() {
         ? 'grid-cols-[minmax(160px,1fr)_40px_70px_54px_60px_80px_150px_130px_minmax(200px,230px)]'
         : 'grid-cols-[minmax(160px,1fr)_40px_70px_60px_80px_150px_130px_minmax(200px,230px)]')
     : (extraActivityLabel
-        ? 'grid-cols-[minmax(200px,1fr)_40px_70px_54px_60px_80px_150px_130px]'
-        : 'grid-cols-[minmax(200px,1fr)_40px_70px_60px_80px_150px_130px]')
+        ? 'grid-cols-[minmax(200px,1fr)_40px_70px_54px_60px_80px_150px_190px]'
+        : 'grid-cols-[minmax(200px,1fr)_40px_70px_60px_80px_150px_190px]')
   const tableMinWidth = isOwner
     ? (extraActivityLabel ? 'min-w-[960px]' : 'min-w-[920px]')
-    : (extraActivityLabel ? 'min-w-[780px]' : 'min-w-[740px]')
+    : (extraActivityLabel ? 'min-w-[840px]' : 'min-w-[800px]')
 
   return (
     <div className="p-5 sm:p-6 max-w-5xl">
@@ -838,11 +885,20 @@ export default function ParticipantsPage() {
             </select>
           </div>
 
-          {!isOwner && (
-            <div className="mb-4 px-4 py-3 bg-blue-50 border border-blue-200 rounded-xl text-[12px] text-blue-700 font-medium">
-              {t('participants.readOnly')}
-            </div>
-          )}
+          {!isOwner && (() => {
+            const me = participants.find(p => p.player_id === myPlayerId)
+            const editable = !!me && canSelfEdit(me)
+            const when = firstTeeMs !== null
+              ? new Date(firstTeeMs).toLocaleString(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })
+              : ''
+            return (
+              <div className="mb-4 px-4 py-3 bg-blue-50 border border-blue-200 rounded-xl text-[12px] text-blue-700 font-medium">
+                {editable
+                  ? t(flightsPublished ? 'participants.selfEditPublished' : 'participants.selfEditHint', { time: when })
+                  : t('participants.readOnly')}
+              </div>
+            )
+          })()}
 
           <div className="flex gap-3 mb-5 flex-wrap">
             <div className="border border-[#C0DD97] rounded-xl px-4 py-2.5 flex flex-col items-center min-w-[68px]" style={{ background: '#EAF3DE' }}>
@@ -970,7 +1026,7 @@ export default function ParticipantsPage() {
 
                     {/* Holes */}
                     <div className="flex justify-start">
-                      {isOwner && p.status === 'GOING' ? (
+                      {(isOwner || canSelfEdit(p)) && p.status === 'GOING' ? (
                         <button type="button"
                           onClick={() => toggleHoles(p.player_id, p.holes_played, p.holes_section)}
                           className={`text-[11px] font-bold px-2 py-1 rounded-lg border transition-colors ${
@@ -1007,7 +1063,26 @@ export default function ParticipantsPage() {
                     <div className="text-[11px] text-slate-600">{formatResponded(p.responded_at)}</div>
 
                     {/* Status */}
-                    <div><Badge status={p.status} /></div>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <Badge status={p.status} />
+                      {canSelfEdit(p) && (
+                        <>
+                          {/* « Oui » : seulement avant la publication des flights, et pas si déjà inscrit / en attente */}
+                          {!flightsPublished && p.status !== 'GOING' && p.status !== 'WAITLIST' && (
+                            <button type="button" onClick={() => selfSetStatus('GOING')}
+                              className="text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-[#C0DD97] text-[#3B6D11] bg-[#EAF3DE]/60 hover:bg-[#EAF3DE] transition-colors">
+                              {t('participants.yes')}
+                            </button>
+                          )}
+                          {p.status !== 'DECLINED' && (
+                            <button type="button" onClick={() => selfSetStatus('DECLINED')}
+                              className="text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-[#F7C1C1] text-[#A32D2D] bg-[#FCEBEB]/60 hover:bg-[#FCEBEB] transition-colors">
+                              {t('participants.no')}
+                            </button>
+                          )}
+                        </>
+                      )}
+                    </div>
 
                     {/* Actions owner */}
                     {isOwner && (
