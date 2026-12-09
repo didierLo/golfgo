@@ -71,3 +71,50 @@ export function checkPositionPrefs(flights: OrderedFlight[], prefs: PositionPref
   })
   return result
 }
+
+// ── Flights successifs (table player_pair_constraints, constraint_type = 'adjacent') ──
+
+export type AdjacentCheck = {
+  nameA: string
+  nameB: string
+  /** Numéros (affichés) des flights des deux joueurs. */
+  flightA: number
+  flightB: number
+}
+
+/**
+ * Liste les paires « flights successifs » qui ne sont plus respectées : les deux joueurs sont placés,
+ * mais pas dans deux flights consécutifs (même flight, ou flights éloignés).
+ *
+ * `flights` doit être dans l'ordre de départ. Les flights vides sont ignorés. En mode « 18T / 9F / 9B séparés »,
+ * `group` identifie la série : une paire dont les joueurs sont dans des séries différentes n'est pas contrôlée
+ * (le moteur ne la traite pas non plus). Un joueur pas encore placé ne déclenche rien.
+ */
+export function checkAdjacentPairs(
+  flights: (OrderedFlight & { group?: string | null })[],
+  adjacentPairs: Set<string>,
+): AdjacentCheck[] {
+  if (adjacentPairs.size === 0) return []
+
+  const filled = flights.filter(f => f.players.length > 0)
+  const where = new Map<string, { idx: number; number: number; group: string; name: string }>()
+  filled.forEach((f, idx) => {
+    for (const p of f.players) {
+      where.set(p.id, { idx, number: f.number, group: f.group ?? '', name: `${p.first_name ?? ''} ${p.surname ?? ''}`.trim() })
+    }
+  })
+
+  const result: AdjacentCheck[] = []
+  for (const key of adjacentPairs) {
+    // Clé = pairKey(a, b) = « idA-idB » ; les ids sont des UUID (qui contiennent des tirets) : on cherche la coupure
+    // qui donne deux joueurs connus.
+    let a: ReturnType<typeof where.get>, b: ReturnType<typeof where.get>
+    for (let i = key.indexOf('-'); i !== -1; i = key.indexOf('-', i + 1)) {
+      const x = where.get(key.slice(0, i)), y = where.get(key.slice(i + 1))
+      if (x && y) { a = x; b = y; break }
+    }
+    if (!a || !b || a.group !== b.group) continue
+    if (Math.abs(a.idx - b.idx) !== 1) result.push({ nameA: a.name, nameB: b.name, flightA: a.number, flightB: b.number })
+  }
+  return result
+}

@@ -451,7 +451,7 @@
   },
   "constraints": {
     "title": "Restrictions de flights",
-    "subtitle": "Définir les combinaisons à éviter ou à privilégier lors de la génération des flights",
+    "subtitle": "Définir les combinaisons à éviter, à privilégier ou à placer dans des flights successifs, et les souhaits de 1er ou dernier flight",
     "add": {
       "title": "Ajouter une contrainte",
       "player1": "Joueur 1",
@@ -461,7 +461,9 @@
       "adding": "Ajout en cours...",
       "add": "Ajouter",
       "samePlayer": "Le même joueur",
-      "alreadyExists": "La contrainte existe déjà"
+      "alreadyExists": "La contrainte existe déjà",
+      "groupPairs": "Deux joueurs",
+      "groupPosition": "Un joueur"
     },
     "forbidden": {
       "title": "Eviter",
@@ -473,6 +475,14 @@
       "desc": "Ces joueurs seront placés ensemble si possible",
       "empty": "Aucune contrainte"
     },
+    "adjacent": {
+      "title": "Flights successifs",
+      "desc": "Ces joueurs seront placés dans deux flights qui se suivent (pas ensemble, mais sans longue attente)",
+      "warningTitle": "{count, plural, one {# paire « flights successifs » non respectée} other {# paires « flights successifs » non respectées}}",
+      "warningItem": "{a} et {b} ne sont pas dans des flights successifs (flights {fa} et {fb})",
+      "warningHint": "Déplacez un des deux joueurs pour qu'ils soient dans deux flights qui se suivent."
+    },
+    "empty": "Aucune contrainte pour le moment",
     "remove": "Supprimer"
   },
   "editEvent": {

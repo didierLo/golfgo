@@ -1,7 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import type { FlightPositionPref, PositionCheck } from '@/lib/golf/flights/positionPrefs'
+import type { FlightPositionPref, PositionCheck, AdjacentCheck } from '@/lib/golf/flights/positionPrefs'
 
 /**
  * Petit badge à côté du nom d'un joueur qui souhaite partir en 1er ou en dernier flight.
@@ -60,6 +60,28 @@ export function PositionPrefWarning({ violations, className = '' }: { violations
         ))}
       </ul>
       <p className="text-[11px] text-[#A32D2D]/80 mt-1.5">{t('flightPositionPref.warningHint')}</p>
+    </div>
+  )
+}
+
+/** Bandeau rouge listant les paires « flights successifs » qui ne sont plus respectées. Rien n'est affiché s'il n'y en a pas. */
+export function AdjacentWarning({ violations, className = '' }: { violations: AdjacentCheck[]; className?: string }) {
+  const t = useTranslations()
+  if (violations.length === 0) return null
+
+  return (
+    <div role="alert" className={`print:hidden rounded-xl border border-[#F7C1C1] bg-[#FCEBEB] px-4 py-3 ${className}`}>
+      <p className="text-[12px] font-bold text-[#A32D2D]">
+        ⚠ {t('constraints.adjacent.warningTitle', { count: violations.length })}
+      </p>
+      <ul className="mt-1.5 space-y-0.5">
+        {violations.map((v, i) => (
+          <li key={i} className="text-[12px] text-[#A32D2D]">
+            {t('constraints.adjacent.warningItem', { a: v.nameA, b: v.nameB, fa: v.flightA, fb: v.flightB })}
+          </li>
+        ))}
+      </ul>
+      <p className="text-[11px] text-[#A32D2D]/80 mt-1.5">{t('constraints.adjacent.warningHint')}</p>
     </div>
   )
 }

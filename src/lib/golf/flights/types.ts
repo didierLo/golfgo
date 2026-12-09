@@ -34,6 +34,8 @@ export type GenerateOptions = {
 
   forbiddenPairs?: Set<PairKey>
   preferredPairs?: Set<PairKey>
+  /** Paires à placer dans deux flights qui se suivent. */
+  adjacentPairs?: Set<PairKey>
 
   weights?: Partial<Weights>
 

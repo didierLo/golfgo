@@ -9,8 +9,8 @@ import { useGroupRole } from '@/lib/hooks/useGroupRole'
 import { useTranslations, useLocale } from 'next-intl'
 import Challenge4BBBTab from '@/components/flights/Challenge4BBBTab'
 import PairHistoryMatrix from '@/components/flights/PairHistoryMatrix'
-import { fetchPositionPrefs, checkPositionPrefs, type PositionPrefs } from '@/lib/golf/flights/positionPrefs'
-import { PositionPrefBadge, PositionPrefWarning } from '@/components/flights/PositionPrefBadge'
+import { fetchPositionPrefs, checkPositionPrefs, checkAdjacentPairs, type PositionPrefs } from '@/lib/golf/flights/positionPrefs'
+import { PositionPrefBadge, PositionPrefWarning, AdjacentWarning } from '@/components/flights/PositionPrefBadge'
 
 
 const supabase = createClient()
@@ -93,6 +93,7 @@ export default function FlightsPage() {
   const [pastFlights,    setPastFlights]    = useState<any[]>([])
   const [forbiddenPairs, setForbiddenPairs] = useState<Set<string>>(new Set())
   const [preferredPairs, setPreferredPairs] = useState<Set<string>>(new Set())
+  const [adjacentPairs,  setAdjacentPairs]  = useState<Set<string>>(new Set())   // flights successifs
   const [positionPrefs,  setPositionPrefs]  = useState<PositionPrefs>(new Map())   // souhaits « 1er / dernier flight »
   const [generating,     setGenerating]     = useState(false)
   const [saving,         setSaving]         = useState(false)
@@ -112,13 +113,16 @@ export default function FlightsPage() {
     const { data } = await supabase.from('player_pair_constraints').select('*').eq('group_id', groupId)
     const forbidden = new Set<string>()
     const preferred = new Set<string>()
+    const adjacent  = new Set<string>()
     for (const c of data ?? []) {
       const key = pairKey(c.player_a, c.player_b)
       if (c.constraint_type === 'forbidden') forbidden.add(key)
       if (c.constraint_type === 'preferred') preferred.add(key)
+      if (c.constraint_type === 'adjacent')  adjacent.add(key)
     }
     setForbiddenPairs(forbidden)
     setPreferredPairs(preferred)
+    setAdjacentPairs(adjacent)
     setPositionPrefs(await fetchPositionPrefs(supabase, groupId))
   }
 
@@ -163,7 +167,7 @@ const { players9front, players9back, players9, players18, has9holers } = useMemo
     setGenerating(true)
     setManualEdits(false)
     try {
-      const baseOpts = { flightSize, balanceWHS, iterations, historyWindowDays: historyWindow, pastFlights, referenceDate: activeEvent?.starts_at, forbiddenPairs, preferredPairs, positionPrefs, debug: true }
+      const baseOpts = { flightSize, balanceWHS, iterations, historyWindowDays: historyWindow, pastFlights, referenceDate: activeEvent?.starts_at, forbiddenPairs, preferredPairs, adjacentPairs, positionPrefs, debug: true }
       if (holesMode === 'mixed' || !has9holers) {
         await generate(baseOpts)
       } else {
@@ -328,6 +332,14 @@ const positionChecks = useMemo(() =>
     positionPrefs,
   )
 , [sortedFlights, positionPrefs])
+
+// Flights successifs : paires dont les deux joueurs ne sont plus dans deux flights qui se suivent
+const adjacentViolations = useMemo(() =>
+  checkAdjacentPairs(
+    sortedFlights.map((f: any) => ({ number: f.flight_no, group: f.groupLabel ?? null, players: Array.isArray(f.players) ? f.players : [] })),
+    adjacentPairs,
+  )
+, [sortedFlights, adjacentPairs])
 
 const positionViolations = useMemo(() =>
   Array.from(positionChecks.values()).filter(c => !c.ok)
@@ -635,6 +647,7 @@ const positionViolations = useMemo(() =>
             )}
 
             <PositionPrefWarning violations={positionViolations} className="mb-3" />
+            <AdjacentWarning violations={adjacentViolations} className="mb-3" />
 
             {flights.length === 0 ? (
               <div className="text-center py-12 border border-dashed border-slate-200 rounded-xl text-slate-400 on-bg-card">

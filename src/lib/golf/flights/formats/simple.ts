@@ -28,6 +28,11 @@ import { pairKey } from "@/lib/utils/pairs"
  * des paires (on préfère rejouer avec un partenaire connu que rater le souhait), mais sous la répartition
  * 9F / 9B et les paires interdites. Si trop de joueurs veulent la même place, les premiers servis restent
  * dans le flight voulu et les autres sont placés le plus près possible.
+ *
+ * Flights successifs (options.adjacentPairs) : deux joueurs (ex. des époux) qui ne veulent pas jouer ensemble
+ * mais pas non plus attendre longtemps l'autre. L'idéal est qu'ils soient dans deux flights qui se suivent :
+ * chaque flight d'écart avec cet idéal coûte ADJACENT_WEIGHT (même flight = 1 d'écart, flights n et n+2 = 1 d'écart…).
+ * Même poids que le souhait de position : au-dessus de l'historique, sous 9F / 9B et les paires interdites.
  */
 
 // ── Réglages ────────────────────────────────────────────────────────────────
@@ -41,6 +46,7 @@ const PREFERRED_BONUS   = 500
 const DAY_MS            = 24 * 60 * 60 * 1000
 const WHS_WEIGHT        = 10      // équilibre des handicaps : par (écart de moyenne WHS d'un flight)² ; 3 coups d'écart ≈ 90, un peu moins qu'une paire récente
 const BALANCE_WEIGHT    = 2000    // répartition 9F / 9B : bien au-dessus de l'historique, sous les paires interdites
+const ADJACENT_WEIGHT   = 400     // flights successifs : par flight d'écart avec « juste le flight d'à côté »
 const POSITION_WEIGHT   = 400     // souhait « 1er / dernier flight » : par flight d'écart ; au-dessus de l'historique, sous 9F / 9B
 
 // Catégorie d'un joueur : 0 = normal (18 trous ou 9 trous sans section), 1 = 9 trous Front, 2 = 9 trous Back
@@ -221,7 +227,7 @@ function buildInitial(n: number, sizes: number[], cat: Cat[]): number[][] {
   return flights
 }
 
-function searchBest(n: number, sizes: number[], pen: number[][], totalSteps: number, cat: Cat[], whs: number[] | null, posPref: PosPref[]): number[][] {
+function searchBest(n: number, sizes: number[], pen: number[][], totalSteps: number, cat: Cat[], whs: number[] | null, posPref: PosPref[], adj: number[][]): number[][] {
   // Un seul flight, ou aucun échange possible : rien à optimiser.
   if (sizes.length < 2) return buildInitial(n, sizes, cat)
 
@@ -250,12 +256,30 @@ function searchBest(n: number, sizes: number[], pen: number[][], totalSteps: num
   const positional = (flights: number[][]) =>
     hasPos ? flights.reduce((sum, fl, f) => sum + fl.reduce((a, idx) => a + posCost(idx, f), 0), 0) : 0
 
+  // Flights successifs : adj[idx] = indices des partenaires « successifs » de idx.
+  // Coût d'une paire = ADJACENT_WEIGHT × | |écart de flights| − 1 | (0 si flights voisins, 1 si même flight ou à 2 flights…).
+  const hasAdj = adj.some(a => a.length > 0)
+  const adjOne = (d: number) => ADJACENT_WEIGHT * Math.abs(Math.abs(d) - 1)
+  const adjacent = (flights: number[][]) => {
+    if (!hasAdj) return 0
+    const at = new Array<number>(n).fill(0)
+    flights.forEach((fl, f) => fl.forEach(idx => { at[idx] = f }))
+    let sum = 0
+    for (let a = 0; a < n; a++) for (const b of adj[a]) if (a < b) sum += adjOne(at[a] - at[b])
+    return sum
+  }
+
+  const scoreOf = (flights: number[][]) =>
+    totalPenalty(flights, pen) + structural(flights) + whsTotal(flights) + positional(flights) + adjacent(flights)
+
   let best: number[][] = buildInitial(n, sizes, cat)
-  let bestScore = totalPenalty(best, pen) + structural(best) + whsTotal(best) + positional(best)
+  let bestScore = scoreOf(best)
 
   for (let r = 0; r < restarts; r++) {
     const cur = buildInitial(n, sizes, cat)
-    let curScore = totalPenalty(cur, pen) + structural(cur) + whsTotal(cur) + positional(cur)
+    let curScore = scoreOf(cur)
+    const flightOf = new Array<number>(n).fill(0)   // flight actuel de chaque joueur (pour les flights successifs)
+    cur.forEach((fl, f) => fl.forEach(idx => { flightOf[idx] = f }))
     const nF = cur.map(f => countOf(f, 1))
     const nB = cur.map(f => countOf(f, 2))
     const sumW = cur.map(f => whs ? f.reduce((a, idx) => a + whs[idx], 0) : 0)   // somme des WHS par flight
@@ -305,10 +329,20 @@ function searchBest(n: number, sizes: number[], pen: number[][], totalSteps: num
       // Variation du coût « 1er / dernier flight » : x passe du flight i au flight j, y l'inverse.
       if (hasPos) delta += posCost(x, j) + posCost(y, i) - posCost(x, i) - posCost(y, j)
 
+      // Variation du coût « flights successifs » : x passe du flight i au flight j, y l'inverse.
+      if (hasAdj && (adj[x].length || adj[y].length)) {
+        const fAfter = (z: number) => z === x ? j : z === y ? i : flightOf[z]
+        let before = 0, after = 0
+        for (const z of adj[x]) { before += adjOne(i - flightOf[z]); after += adjOne(j - fAfter(z)) }
+        for (const z of adj[y]) { before += adjOne(j - flightOf[z]); after += adjOne(i - fAfter(z)) }
+        delta += after - before
+      }
+
       const temperature = T0 * (1 - s / stepsPerStart) + 0.01
       if (delta <= 0 || Math.random() < Math.exp(-delta / temperature)) {
         fi[xi] = y
         fj[yi] = x
+        flightOf[x] = j; flightOf[y] = i
         nF[i] = newFi; nB[i] = newBi; nF[j] = newFj; nB[j] = newBj
         sumW[i] = newSi; sumW[j] = newSj
         curScore += delta
@@ -355,7 +389,17 @@ export function simpleFlights(players: any[], options: any) {
     const pref = positionPrefs.get(p.id)
     return pref === 'first' ? 1 : pref === 'last' ? 2 : 0
   })
-  const best       = searchBest(players.length, sizes, pen, totalSteps, cat, whsVals, posPref)
+  // Flights successifs : liste, pour chaque joueur de cette génération, de ses partenaires « successifs ».
+  const adjacentPairs: Set<string> = options.adjacentPairs ?? new Set<string>()
+  const adj: number[][] = players.map(() => [])
+  if (adjacentPairs.size > 0) {
+    for (let i = 0; i < players.length; i++) {
+      for (let j = i + 1; j < players.length; j++) {
+        if (adjacentPairs.has(pairKey(players[i].id, players[j].id))) { adj[i].push(j); adj[j].push(i) }
+      }
+    }
+  }
+  const best       = searchBest(players.length, sizes, pen, totalSteps, cat, whsVals, posPref, adj)
 
   let flightArrays: any[][] = best.map(flight => flight.map(idx => players[idx]))
 

@@ -450,7 +450,7 @@
   },
   "constraints": {
     "title": "Flight-Einschränkungen",
-    "subtitle": "Kombinationen definieren, die bei der Flight-Generierung vermieden oder bevorzugt werden sollen",
+    "subtitle": "Kombinationen definieren, die vermieden, bevorzugt oder in aufeinanderfolgenden Flights gesetzt werden sollen, sowie Wünsche für den ersten oder letzten Flight",
     "add": {
       "title": "Einschränkung hinzufügen",
       "player1": "Spieler 1",
@@ -460,7 +460,9 @@
       "adding": "Hinzufügen...",
       "add": "Hinzufügen",
       "samePlayer": "Derselbe Spieler",
-      "alreadyExists": "Einschränkung existiert bereits"
+      "alreadyExists": "Einschränkung existiert bereits",
+      "groupPairs": "Zwei Spieler",
+      "groupPosition": "Ein Spieler"
     },
     "forbidden": {
       "title": "Vermeiden",
@@ -472,6 +474,14 @@
       "desc": "Diese Spieler werden wenn möglich zusammengesetzt",
       "empty": "Keine Einschränkungen"
     },
+    "adjacent": {
+      "title": "Aufeinanderfolgende Flights",
+      "desc": "Diese Spieler werden in zwei aufeinanderfolgende Flights gesetzt (nicht zusammen, aber ohne lange Wartezeit)",
+      "warningTitle": "{count, plural, one {# Paar „aufeinanderfolgende Flights“ nicht eingehalten} other {# Paare „aufeinanderfolgende Flights“ nicht eingehalten}}",
+      "warningItem": "{a} und {b} sind nicht in aufeinanderfolgenden Flights (Flights {fa} und {fb})",
+      "warningHint": "Verschieben Sie einen der beiden Spieler, damit sie in zwei aufeinanderfolgenden Flights spielen."
+    },
+    "empty": "Noch keine Einschränkungen",
     "remove": "Entfernen"
   },
   "editEvent": {

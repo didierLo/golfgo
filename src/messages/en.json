@@ -451,7 +451,7 @@
   },
   "constraints": {
     "title": "Flight constraints",
-    "subtitle": "Define combinations to avoid or prefer when generating flights",
+    "subtitle": "Define combinations to avoid, prefer or place in consecutive flights, and first or last flight requests",
     "add": {
       "title": "Add a constraint",
       "player1": "Player 1",
@@ -461,7 +461,9 @@
       "adding": "Adding...",
       "add": "Add",
       "samePlayer": "Same player",
-      "alreadyExists": "Constraint already exists"
+      "alreadyExists": "Constraint already exists",
+      "groupPairs": "Two players",
+      "groupPosition": "One player"
     },
     "forbidden": {
       "title": "Avoid",
@@ -473,6 +475,14 @@
       "desc": "These players will be placed together when possible",
       "empty": "No constraints"
     },
+    "adjacent": {
+      "title": "Consecutive flights",
+      "desc": "These players will be placed in two flights that follow each other (not together, but without a long wait)",
+      "warningTitle": "{count, plural, one {# consecutive-flights pair not respected} other {# consecutive-flights pairs not respected}}",
+      "warningItem": "{a} and {b} are not in consecutive flights (flights {fa} and {fb})",
+      "warningHint": "Move one of the two players so they are in two flights that follow each other."
+    },
+    "empty": "No constraints yet",
     "remove": "Remove"
   },
   "editEvent": {

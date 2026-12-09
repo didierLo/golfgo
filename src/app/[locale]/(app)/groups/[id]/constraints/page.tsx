@@ -9,8 +9,10 @@ import { useRouter } from 'next/navigation'
 const supabase = createClient()
 
 type Player = { id: string; first_name: string; surname: string }
-type ConstraintType = 'forbidden' | 'preferred'
+type ConstraintType = 'forbidden' | 'preferred' | 'adjacent'
 type PositionPref = 'first' | 'last'
+// Toutes les options du menu « Type » : 3 paires (2 joueurs) + 2 souhaits de position (1 joueur)
+type AnyType = ConstraintType | PositionPref
 type PositionRow = {
   player_id: string
   preference: PositionPref
@@ -41,16 +43,13 @@ export default function ConstraintsPage() {
   const [pairs,   setPairs]   = useState<Pair[]>([])
   const [playerA, setPlayerA] = useState('')
   const [playerB, setPlayerB] = useState('')
-  const [type,    setType]    = useState<ConstraintType>('forbidden')
+  const [type,    setType]    = useState<AnyType>('forbidden')
   const [adding,  setAdding]  = useState(false)
   const [loading, setLoading] = useState(true)
   const [isAdmin, setIsAdmin] = useState(false)
 
   // Souhaits « 1er / dernier flight »
   const [posRows,   setPosRows]   = useState<PositionRow[]>([])
-  const [posPlayer, setPosPlayer] = useState('')
-  const [posChoice, setPosChoice] = useState<PositionPref>('first')
-  const [posAdding, setPosAdding] = useState(false)
   const [posError,  setPosError]  = useState(false)
 
   useEffect(() => { load() }, [])
@@ -108,8 +107,28 @@ async function load() {
     return p ? `${p.first_name ?? ''} ${p.surname ?? ''}`.trim() : '—'
   }
 
+  const isPositionType = type === 'first' || type === 'last'
+
+  // Un seul bouton « Ajouter » pour tous les types : deux joueurs (paire) ou un seul (1er / dernier flight).
   async function addConstraint() {
-    if (!playerA || !playerB) return
+    if (!playerA) return
+    setPosError(false)
+
+    if (isPositionType) {
+      // Un joueur n'a qu'un seul souhait : le changer (1er → dernier) remplace l'ancien.
+      setAdding(true)
+      const { error } = await supabase.from('player_flight_preferences').upsert(
+        { group_id: groupId, player_id: playerA, preference: type as PositionPref },
+        { onConflict: 'group_id,player_id' },
+      )
+      setAdding(false)
+      if (error) { setPosError(true); return }
+      setPlayerA('')
+      load()
+      return
+    }
+
+    if (!playerB) return
     if (playerA === playerB) { alert(t('constraints.add.samePlayer')); return }
     const exists = pairs.find(p =>
       (p.player_a === playerA && p.player_b === playerB) ||
@@ -130,20 +149,6 @@ async function load() {
     load()
   }
 
-  // Un joueur n'a qu'un seul souhait : le changer (1er → dernier) remplace l'ancien.
-  async function addPositionPref() {
-    if (!posPlayer) return
-    setPosAdding(true); setPosError(false)
-    const { error } = await supabase.from('player_flight_preferences').upsert(
-      { group_id: groupId, player_id: posPlayer, preference: posChoice },
-      { onConflict: 'group_id,player_id' },
-    )
-    setPosAdding(false)
-    if (error) { setPosError(true); return }
-    setPosPlayer('')
-    load()
-  }
-
   async function removePositionPref(playerId: string) {
     await supabase.from('player_flight_preferences').delete().eq('group_id', groupId).eq('player_id', playerId)
     load()
@@ -151,8 +156,32 @@ async function load() {
 
   const forbidden = pairs.filter(p => p.constraint_type === 'forbidden')
   const preferred = pairs.filter(p => p.constraint_type === 'preferred')
+  const adjacent  = pairs.filter(p => p.constraint_type === 'adjacent')
   const posFirst  = posRows.filter(r => r.preference === 'first')
   const posLast   = posRows.filter(r => r.preference === 'last')
+
+  // Une seule liste, regroupée par type ; les types sans contrainte ne sont pas affichés.
+  const groups: ListGroup[] = [
+    { key: 'forbidden', title: t('constraints.forbidden.title'), description: t('constraints.forbidden.desc'),
+      color: { bg: '#FCEBEB', text: '#A32D2D', border: '#F7C1C1' },
+      items: forbidden.map(p => ({ id: p.id, label: pairLabel(p, '×'), onRemove: () => removeConstraint(p.id) })) },
+    { key: 'preferred', title: t('constraints.preferred.title'), description: t('constraints.preferred.desc'),
+      color: { bg: '#EAF3DE', text: '#3B6D11', border: '#C0DD97' },
+      items: preferred.map(p => ({ id: p.id, label: pairLabel(p, '×'), onRemove: () => removeConstraint(p.id) })) },
+    { key: 'adjacent', title: t('constraints.adjacent.title'), description: t('constraints.adjacent.desc'),
+      color: { bg: '#F3EEFB', text: '#5B3A9B', border: '#D9C9F2' },
+      items: adjacent.map(p => ({ id: p.id, label: pairLabel(p, '↔'), onRemove: () => removeConstraint(p.id) })) },
+    { key: 'first', title: t('flightPositionPref.settings.firstTitle'), description: t('flightPositionPref.settings.firstDesc'),
+      color: { bg: '#EBF3FC', text: '#185FA5', border: '#B5D4F4' },
+      items: posFirst.map(r => ({ id: r.player_id, label: nameOf(r.player_id, r.players), onRemove: () => removePositionPref(r.player_id) })) },
+    { key: 'last', title: t('flightPositionPref.settings.lastTitle'), description: t('flightPositionPref.settings.lastDesc'),
+      color: { bg: '#FEF3C7', text: '#92400E', border: '#FCD34D' },
+      items: posLast.map(r => ({ id: r.player_id, label: nameOf(r.player_id, r.players), onRemove: () => removePositionPref(r.player_id) })) },
+  ].filter(g => g.items.length > 0)
+
+  function pairLabel(p: Pair, sep: string) {
+    return `${nameOf(p.player_a, p.players_a)} ${sep} ${nameOf(p.player_b, p.players_b)}`
+  }
 
   if (loading) return (
     <div className="p-6 space-y-2 max-w-2xl">
@@ -190,213 +219,101 @@ async function load() {
           {t('constraints.add.title')}
         </p>
         <div className="flex flex-wrap gap-3 items-end">
+          {/* Type en premier : il décide s'il faut un ou deux joueurs */}
           <div className="flex flex-col gap-1.5">
-            <label className="text-[12px] font-semibold text-slate-600">{t('constraints.add.player1')}</label>
+            <label className="text-[12px] font-semibold text-slate-600">{t('constraints.add.type')}</label>
+            <select value={type} onChange={e => { setType(e.target.value as AnyType); setPlayerB('') }}
+              className="border border-slate-200 rounded-lg px-3 py-2 text-[13px] bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#185FA5]/30 focus:border-[#185FA5]">
+              <optgroup label={t('constraints.add.groupPairs')}>
+                <option value="forbidden">{t('constraints.forbidden.title')}</option>
+                <option value="preferred">{t('constraints.preferred.title')}</option>
+                <option value="adjacent">{t('constraints.adjacent.title')}</option>
+              </optgroup>
+              <optgroup label={t('constraints.add.groupPosition')}>
+                <option value="first">{t('flightPositionPref.settings.firstTitle')}</option>
+                <option value="last">{t('flightPositionPref.settings.lastTitle')}</option>
+              </optgroup>
+            </select>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label className="text-[12px] font-semibold text-slate-600">
+              {isPositionType ? t('flightPositionPref.settings.player') : t('constraints.add.player1')}
+            </label>
             <select value={playerA} onChange={e => setPlayerA(e.target.value)}
               className="border border-slate-200 rounded-lg px-3 py-2 text-[13px] bg-white text-slate-900 min-w-[160px] focus:outline-none focus:ring-2 focus:ring-[#185FA5]/30 focus:border-[#185FA5]">
               <option value="">{t('constraints.add.choose')}</option>
-              {players.map(p => <option key={p.id} value={p.id}>{p.first_name} {p.surname}</option>)}
+              {players.map(p => <option key={p.id} value={p.id} disabled={!isPositionType && p.id === playerB}>{p.first_name} {p.surname}</option>)}
             </select>
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <label className="text-[12px] font-semibold text-slate-600">{t('constraints.add.player2')}</label>
-            <select value={playerB} onChange={e => setPlayerB(e.target.value)}
-              className="border border-slate-200 rounded-lg px-3 py-2 text-[13px] bg-white text-slate-900 min-w-[160px] focus:outline-none focus:ring-2 focus:ring-[#185FA5]/30 focus:border-[#185FA5]">
-              <option value="">{t('constraints.add.choose')}</option>
-              {players.map(p => <option key={p.id} value={p.id} disabled={p.id === playerA}>{p.first_name} {p.surname}</option>)}
-            </select>
-          </div>
+          {!isPositionType && (
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[12px] font-semibold text-slate-600">{t('constraints.add.player2')}</label>
+              <select value={playerB} onChange={e => setPlayerB(e.target.value)}
+                className="border border-slate-200 rounded-lg px-3 py-2 text-[13px] bg-white text-slate-900 min-w-[160px] focus:outline-none focus:ring-2 focus:ring-[#185FA5]/30 focus:border-[#185FA5]">
+                <option value="">{t('constraints.add.choose')}</option>
+                {players.map(p => <option key={p.id} value={p.id} disabled={p.id === playerA}>{p.first_name} {p.surname}</option>)}
+              </select>
+            </div>
+          )}
 
-          <div className="flex flex-col gap-1.5">
-            <label className="text-[12px] font-semibold text-slate-600">{t('constraints.add.type')}</label>
-            <select value={type} onChange={e => setType(e.target.value as ConstraintType)}
-              className="border border-slate-200 rounded-lg px-3 py-2 text-[13px] bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#185FA5]/30 focus:border-[#185FA5]">
-              <option value="forbidden">{t('constraints.forbidden.title')}</option>
-              <option value="preferred">{t('constraints.preferred.title')}</option>
-            </select>
-          </div>
-
-          <button onClick={addConstraint} disabled={adding || !playerA || !playerB}
+          <button onClick={addConstraint} disabled={adding || !playerA || (!isPositionType && !playerB)}
             className="bg-[#185FA5] text-white text-[13px] font-semibold px-5 py-2 rounded-lg hover:bg-[#0C447C] disabled:opacity-40 transition-colors">
             {adding ? t('constraints.add.adding') : t('constraints.add.add')}
-          </button>
-        </div>
-      </div>
-
-      <ConstraintSection
-        title={t('constraints.forbidden.title')}
-        description={t('constraints.forbidden.desc')}
-        pairs={forbidden}
-        nameOf={nameOf}
-        color={{ bg: '#FCEBEB', text: '#A32D2D', border: '#F7C1C1' }}
-        emptyLabel={t('constraints.forbidden.empty')}
-        removeLabel={t('constraints.remove')}
-        onRemove={removeConstraint}
-      />
-
-      <ConstraintSection
-        title={t('constraints.preferred.title')}
-        description={t('constraints.preferred.desc')}
-        pairs={preferred}
-        nameOf={nameOf}
-        color={{ bg: '#EAF3DE', text: '#3B6D11', border: '#C0DD97' }}
-        emptyLabel={t('constraints.preferred.empty')}
-        removeLabel={t('constraints.remove')}
-        onRemove={removeConstraint}
-      />
-
-      {/* ── Souhaits de position : 1er / dernier flight ── */}
-      <div className="mt-10 mb-5">
-        <h2 className="text-[18px] font-black text-slate-900 tracking-tight">{t('flightPositionPref.settings.title')}</h2>
-        <p className="text-[13px] text-slate-900 mt-0.5">{t('flightPositionPref.settings.subtitle')}</p>
-      </div>
-
-      <div className="bg-white border border-slate-200 rounded-xl p-5 mb-6">
-        <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-4">
-          {t('flightPositionPref.settings.addTitle')}
-        </p>
-        <div className="flex flex-wrap gap-3 items-end">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-[12px] font-semibold text-slate-600">{t('flightPositionPref.settings.player')}</label>
-            <select value={posPlayer} onChange={e => setPosPlayer(e.target.value)}
-              className="border border-slate-200 rounded-lg px-3 py-2 text-[13px] bg-white text-slate-900 min-w-[160px] focus:outline-none focus:ring-2 focus:ring-[#185FA5]/30 focus:border-[#185FA5]">
-              <option value="">{t('flightPositionPref.settings.choose')}</option>
-              {players.map(p => <option key={p.id} value={p.id}>{p.first_name} {p.surname}</option>)}
-            </select>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label className="text-[12px] font-semibold text-slate-600">{t('flightPositionPref.settings.preference')}</label>
-            <select value={posChoice} onChange={e => setPosChoice(e.target.value as PositionPref)}
-              className="border border-slate-200 rounded-lg px-3 py-2 text-[13px] bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#185FA5]/30 focus:border-[#185FA5]">
-              <option value="first">{t('flightPositionPref.settings.firstTitle')}</option>
-              <option value="last">{t('flightPositionPref.settings.lastTitle')}</option>
-            </select>
-          </div>
-
-          <button onClick={addPositionPref} disabled={posAdding || !posPlayer}
-            className="bg-[#185FA5] text-white text-[13px] font-semibold px-5 py-2 rounded-lg hover:bg-[#0C447C] disabled:opacity-40 transition-colors">
-            {posAdding ? t('flightPositionPref.settings.adding') : t('flightPositionPref.settings.add')}
           </button>
         </div>
         {posError && <p className="text-[12px] text-red-600 mt-3">{t('flightPositionPref.settings.error')}</p>}
       </div>
 
-      <PositionSection
-        title={t('flightPositionPref.settings.firstTitle')}
-        description={t('flightPositionPref.settings.firstDesc')}
-        rows={posFirst}
-        nameOf={nameOf}
-        color={{ bg: '#EBF3FC', text: '#185FA5', border: '#B5D4F4' }}
-        emptyLabel={t('flightPositionPref.settings.empty')}
-        removeLabel={t('flightPositionPref.settings.remove')}
-        onRemove={removePositionPref}
-      />
-
-      <PositionSection
-        title={t('flightPositionPref.settings.lastTitle')}
-        description={t('flightPositionPref.settings.lastDesc')}
-        rows={posLast}
-        nameOf={nameOf}
-        color={{ bg: '#FEF3C7', text: '#92400E', border: '#FCD34D' }}
-        emptyLabel={t('flightPositionPref.settings.empty')}
-        removeLabel={t('flightPositionPref.settings.remove')}
-        onRemove={removePositionPref}
-      />
+      {/* ── Liste unique, regroupée par type ── */}
+      {groups.length === 0 ? (
+        <div className="text-[12px] text-slate-500 border border-dashed border-slate-200 rounded-xl px-4 py-6 text-center">
+          {t('constraints.empty')}
+        </div>
+      ) : (
+        groups.map(g => (
+          <ConstraintGroup key={g.key} group={g} removeLabel={t('constraints.remove')} />
+        ))
+      )}
     </div>
   )
 }
 
-function ConstraintSection({ title, description, pairs, nameOf, color, emptyLabel, removeLabel, onRemove }: {
+type ListItem  = { id: string; label: string; onRemove: () => void }
+type ListGroup = {
+  key: string
   title: string
   description: string
-  pairs: Pair[]
-  nameOf: (id: string, joined: any) => string
   color: { bg: string; text: string; border: string }
-  emptyLabel: string
-  removeLabel: string
-  onRemove: (id: string) => void
-}) {
-  return (
-    <div className="mb-6 rounded-xl border overflow-hidden" style={{ borderColor: color.border }}>
-      <div className="flex items-center justify-between px-5 py-3"
-        style={{ background: color.bg, borderBottom: `1px solid ${color.border}` }}>
-        <div>
-          <p className="text-[14px] font-bold" style={{ color: color.text }}>{title}</p>
-          <p className="text-[12px] mt-0.5" style={{ color: color.text, opacity: 0.75 }}>{description}</p>
-        </div>
-        <span className="text-[11px] font-bold px-2.5 py-1 rounded-full shrink-0"
-          style={{ background: 'white', color: color.text, border: `1px solid ${color.border}` }}>
-          {pairs.length}
-        </span>
-      </div>
-      <div className="bg-white p-3 flex flex-col gap-2">
-        {pairs.length === 0 ? (
-          <div className="text-[12px] text-slate-500 border border-dashed border-slate-200 rounded-lg px-4 py-3 text-center">
-            {emptyLabel}
-          </div>
-        ) : (
-          pairs.map(p => (
-            <div key={p.id} className="flex items-center gap-3 border border-slate-100 rounded-lg px-4 py-2.5">
-              <span className="text-[13px] font-medium text-slate-800 flex-1">
-                {nameOf(p.player_a, p.players_a)}
-                <span className="text-slate-400 mx-2">×</span>
-                {nameOf(p.player_b, p.players_b)}
-              </span>
-              <button onClick={() => onRemove(p.id)}
-                className="text-[11px] font-semibold text-red-500 border border-red-200 px-3 py-1.5 rounded-lg hover:bg-red-50 transition-colors shrink-0">
-                {removeLabel}
-              </button>
-            </div>
-          ))
-        )}
-      </div>
-    </div>
-  )
+  items: ListItem[]
 }
 
-function PositionSection({ title, description, rows, nameOf, color, emptyLabel, removeLabel, onRemove }: {
-  title: string
-  description: string
-  rows: PositionRow[]
-  nameOf: (id: string, joined: any) => string
-  color: { bg: string; text: string; border: string }
-  emptyLabel: string
-  removeLabel: string
-  onRemove: (playerId: string) => void
-}) {
+function ConstraintGroup({ group, removeLabel }: { group: ListGroup; removeLabel: string }) {
+  const { color } = group
   return (
-    <div className="mb-6 rounded-xl border overflow-hidden" style={{ borderColor: color.border }}>
+    <div className="mb-4 rounded-xl border overflow-hidden" style={{ borderColor: color.border }}>
       <div className="flex items-center justify-between px-5 py-3"
         style={{ background: color.bg, borderBottom: `1px solid ${color.border}` }}>
         <div>
-          <p className="text-[14px] font-bold" style={{ color: color.text }}>{title}</p>
-          <p className="text-[12px] mt-0.5" style={{ color: color.text, opacity: 0.75 }}>{description}</p>
+          <p className="text-[14px] font-bold" style={{ color: color.text }}>{group.title}</p>
+          <p className="text-[12px] mt-0.5" style={{ color: color.text, opacity: 0.75 }}>{group.description}</p>
         </div>
         <span className="text-[11px] font-bold px-2.5 py-1 rounded-full shrink-0"
           style={{ background: 'white', color: color.text, border: `1px solid ${color.border}` }}>
-          {rows.length}
+          {group.items.length}
         </span>
       </div>
       <div className="bg-white p-3 flex flex-col gap-2">
-        {rows.length === 0 ? (
-          <div className="text-[12px] text-slate-500 border border-dashed border-slate-200 rounded-lg px-4 py-3 text-center">
-            {emptyLabel}
+        {group.items.map(it => (
+          <div key={it.id} className="flex items-center gap-3 border border-slate-100 rounded-lg px-4 py-2.5">
+            <span className="text-[13px] font-medium text-slate-800 flex-1">{it.label}</span>
+            <button onClick={it.onRemove}
+              className="text-[11px] font-semibold text-red-500 border border-red-200 px-3 py-1.5 rounded-lg hover:bg-red-50 transition-colors shrink-0">
+              {removeLabel}
+            </button>
           </div>
-        ) : (
-          rows.map(r => (
-            <div key={r.player_id} className="flex items-center gap-3 border border-slate-100 rounded-lg px-4 py-2.5">
-              <span className="text-[13px] font-medium text-slate-800 flex-1">
-                {nameOf(r.player_id, r.players)}
-              </span>
-              <button onClick={() => onRemove(r.player_id)}
-                className="text-[11px] font-semibold text-red-500 border border-red-200 px-3 py-1.5 rounded-lg hover:bg-red-50 transition-colors shrink-0">
-                {removeLabel}
-              </button>
-            </div>
-          ))
-        )}
+        ))}
       </div>
     </div>
   )

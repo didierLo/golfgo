@@ -449,7 +449,7 @@
   },
   "constraints": {
     "title": "Flightbeperkingen",
-    "subtitle": "Combinaties definiëren die vermeden of geprefereerd moeten worden bij het genereren van flights",
+    "subtitle": "Combinaties definiëren die vermeden, geprefereerd of in opeenvolgende flights geplaatst moeten worden, en wensen voor eerste of laatste flight",
     "add": {
       "title": "Beperking toevoegen",
       "player1": "Speler 1",
@@ -459,7 +459,9 @@
       "adding": "Toevoegen...",
       "add": "Toevoegen",
       "samePlayer": "Dezelfde speler",
-      "alreadyExists": "Beperking bestaat al"
+      "alreadyExists": "Beperking bestaat al",
+      "groupPairs": "Twee spelers",
+      "groupPosition": "Eén speler"
     },
     "forbidden": {
       "title": "Vermijden",
@@ -471,6 +473,14 @@
       "desc": "Deze spelers worden indien mogelijk samen geplaatst",
       "empty": "Geen beperkingen"
     },
+    "adjacent": {
+      "title": "Opeenvolgende flights",
+      "desc": "Deze spelers worden in twee opeenvolgende flights geplaatst (niet samen, maar zonder lange wachttijd)",
+      "warningTitle": "{count, plural, one {# koppel «opeenvolgende flights» niet gerespecteerd} other {# koppels «opeenvolgende flights» niet gerespecteerd}}",
+      "warningItem": "{a} en {b} zitten niet in opeenvolgende flights (flights {fa} en {fb})",
+      "warningHint": "Verplaats een van de twee spelers zodat ze in twee opeenvolgende flights zitten."
+    },
+    "empty": "Nog geen beperkingen",
     "remove": "Verwijderen"
   },
   "editEvent": {
