@@ -825,7 +825,9 @@
     "viewMessageTitle": "Bericht van de speler bekijken",
     "viewNoteTitle": "Opmerking van de beheerder bekijken",
     "addNoteTitle": "Opmerking toevoegen",
-    "addMessageTitle": "Bericht toevoegen"
+    "addMessageTitle": "Bericht toevoegen",
+    "leaveMessage": "Een bericht achterlaten",
+    "editMyMessage": "Mijn bericht wijzigen"
   },
   "payments": {
     "readOnly": "Alleen-lezen",

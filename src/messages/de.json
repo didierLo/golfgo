@@ -826,7 +826,9 @@
     "viewMessageTitle": "Nachricht des Spielers anzeigen",
     "viewNoteTitle": "Bemerkung des Admins anzeigen",
     "addNoteTitle": "Bemerkung hinzufügen",
-    "addMessageTitle": "Nachricht hinzufügen"
+    "addMessageTitle": "Nachricht hinzufügen",
+    "leaveMessage": "Nachricht hinterlassen",
+    "editMyMessage": "Meine Nachricht bearbeiten"
   },
   "payments": {
     "readOnly": "Nur-Lesen",

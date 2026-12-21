@@ -17,7 +17,6 @@ type Participant = {
   holes_played: number | null
   holes_section: HolesSection
   response_message: string | null
-  admin_note: string | null
   extra_activity_count: number | null
   players: { first_name: string; surname: string; whs: number | null } | null  // ← nullable
 }
@@ -117,29 +116,24 @@ function MessageModal({
   participant,
   canSeeMessage,
   canEditMessage,
-  canEditNote,
+  onBehalf,
   eventId,
   onClose,
   onSaved,
-  onNoteSaved,
 }: {
   participant: Participant
   canSeeMessage: boolean
   canEditMessage: boolean
-  canEditNote: boolean
+  onBehalf: boolean
   eventId: string
   onClose: () => void
   onSaved: (playerId: string, msg: string) => void
-  onNoteSaved: (playerId: string, note: string) => void
 }) {
   const t = useTranslations()
   const [text, setText]     = useState(participant.response_message ?? '')
   const [saving, setSaving] = useState(false)
   const [saved,  setSaved]  = useState(false)
 
-  const [noteText,   setNoteText]   = useState(participant.admin_note ?? '')
-  const [noteSaving, setNoteSaving] = useState(false)
-  const [noteSaved,  setNoteSaved]  = useState(false)
 
   // FIX L126 + L130 — optional chaining sur players
   const firstName = participant.players?.first_name ?? '?'
@@ -169,30 +163,6 @@ function MessageModal({
     onClose()
   }
 
-  async function handleSaveNote() {
-    setNoteSaving(true)
-    await supabase
-      .from('event_participants')
-      .update({ admin_note: noteText.trim() ? noteText.slice(0, 300) : null })
-      .eq('event_id', eventId)
-      .eq('player_id', participant.player_id)
-    setNoteSaved(true)
-    setNoteSaving(false)
-    onNoteSaved(participant.player_id, noteText.trim())
-  }
-
-  async function handleDeleteNote() {
-    setNoteSaving(true)
-    setNoteText('')
-    await supabase
-      .from('event_participants')
-      .update({ admin_note: null })
-      .eq('event_id', eventId)
-      .eq('player_id', participant.player_id)
-    onNoteSaved(participant.player_id, '')
-    setNoteSaving(false)
-  }
-
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
@@ -214,7 +184,7 @@ function MessageModal({
             <p className="text-[14px] font-bold text-slate-800">
               {firstName} {surname}
             </p>
-            <p className="text-[11px] text-slate-400">{t('participants.messageAndNote')}</p>
+            <p className="text-[11px] text-slate-400">{t('participants.message')}</p>
           </div>
         </div>
 
@@ -224,7 +194,7 @@ function MessageModal({
             {canEditMessage ? (
               <>
                 <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wide mb-1.5">
-                  {t('participants.yourMessageLabel')}
+                  {onBehalf ? t('participants.playerMessageLabel') : t('participants.yourMessageLabel')}
                 </p>
                 <textarea
                   value={text}
@@ -267,48 +237,6 @@ function MessageModal({
             )}
           </>
         )}
-
-        {/* ── Remarque (visible par tous, éditable par le joueur lui-même ou l'admin) ── */}
-        <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wide mb-1.5">
-          {t('participants.note')}
-        </p>
-        {canEditNote ? (
-          <>
-            <textarea
-              value={noteText}
-              onChange={e => {
-                const lines = e.target.value.split('\n')
-                if (lines.length <= 3) setNoteText(e.target.value)
-              }}
-              maxLength={300}
-              rows={3}
-              placeholder={t('participants.notePlaceholder')}
-              className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-[13px] text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#4338CA]/30 resize-none"
-            />
-            <div className="flex items-center justify-between mt-1 mb-4">
-              <span className="text-[11px] text-slate-400">{t('participants.charLimit', { count: noteText.length })}</span>
-              {participant.admin_note && (
-                <button onClick={handleDeleteNote} disabled={noteSaving}
-                  className="text-[11px] text-red-400 hover:text-red-600 font-semibold disabled:opacity-40">
-                  {t('participants.deleteNote')}
-                </button>
-              )}
-            </div>
-            {noteSaved ? (
-              <p className="text-center text-[13px] text-[#4338CA] font-semibold">{t('participants.noteSaved')}</p>
-            ) : (
-              <button onClick={handleSaveNote} disabled={noteSaving}
-                className="w-full text-white text-[13px] font-semibold py-2.5 rounded-xl disabled:opacity-40 transition-colors"
-                style={{ background: '#4338CA' }}>
-                {noteSaving ? t('participants.saving') : t('participants.saveNote')}
-              </button>
-            )}
-          </>
-        ) : (
-          <div className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-[13px] text-slate-700 leading-relaxed whitespace-pre-wrap min-h-[60px]">
-            {participant.admin_note || <span className="text-slate-400 italic">{t('participants.noNote')}</span>}
-          </div>
-        )}
       </div>
     </div>
   )
@@ -329,20 +257,6 @@ function MBadge({ onClick }: { onClick: () => void }) {
   )
 }
 
-// ─── Badge "R" (remarque admin) ────────────────────────────────────────────
-function RBadge({ onClick }: { onClick: () => void }) {
-  const t = useTranslations()
-  return (
-    <button
-      onClick={onClick}
-      title={t('participants.viewNoteTitle')}
-      className="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 transition-colors hover:scale-110"
-      style={{ background: '#4338CA', color: '#fff' }}
-    >
-      R
-    </button>
-  )
-}
 
 // ─── Page principale ─────────────────────────────────────────────────────────
 export default function ParticipantsPage() {
@@ -424,7 +338,7 @@ export default function ParticipantsPage() {
   const [{ data, error }, { data: evData }, { data: flightRows }] = await Promise.all([
     supabase
       .from('event_participants')
-      .select(`player_id, status, responded_at, holes_played, holes_section, response_message, admin_note, extra_activity_count, players(first_name, surname, whs)`)
+      .select(`player_id, status, responded_at, holes_played, holes_section, response_message, extra_activity_count, players(first_name, surname, whs)`)
       .eq('event_id', evId),
     supabase.from('events').select('extra_activity_label, max_participants, starts_at, teesheet_sent_at').eq('id', evId).single(),
     supabase.from('flights').select('flight_number, manual_start_at').eq('event_id', evId).order('flight_number'),
@@ -657,8 +571,8 @@ export default function ParticipantsPage() {
       // ── En-tête du tableau détail (ligne 6) ──
       const headerRowIdx = 6
       const headers = hasExtra
-        ? [t('participants.excelName'), t('participants.holes'), t('participants.extraActivity'), t('participants.status'), t('participants.messageAndNote')]
-        : [t('participants.excelName'), t('participants.holes'), t('participants.status'), t('participants.messageAndNote')]
+        ? [t('participants.excelName'), t('participants.holes'), t('participants.extraActivity'), t('participants.status'), t('participants.message')]
+        : [t('participants.excelName'), t('participants.holes'), t('participants.status'), t('participants.message')]
       headers.forEach((h, i) => {
         const c = sheet.getCell(headerRowIdx, i + 1)
         c.value = h
@@ -677,8 +591,7 @@ export default function ParticipantsPage() {
         const status = statusLabel(p.status)
         const statusStyle = STATUS_STYLE[p.status] ?? { bg: '#F1F5F9', text: '#64748B' }
         const msgLines: string[] = []
-        if (p.response_message) msgLines.push(`${t('participants.message')}: ${p.response_message}`)
-        if (p.admin_note)       msgLines.push(`${t('participants.note')}: ${p.admin_note}`)
+        if (p.response_message) msgLines.push(p.response_message)
         const stripe = i % 2 === 1 ? argb('#F8FAFC') : 'FFFFFFFF'
 
         const cols: { value: any; align: 'left' | 'center'; color?: string; fill?: string; bold?: boolean }[] = hasExtra
@@ -733,12 +646,6 @@ export default function ParticipantsPage() {
   function handleMessageSaved(playerId: string, msg: string) {
     setParticipants(prev => prev.map(p =>
       p.player_id === playerId ? { ...p, response_message: msg || null } : p
-    ))
-  }
-
-  function handleNoteSaved(playerId: string, note: string) {
-    setParticipants(prev => prev.map(p =>
-      p.player_id === playerId ? { ...p, admin_note: note || null } : p
     ))
   }
 
@@ -801,15 +708,11 @@ export default function ParticipantsPage() {
     </div>
   )
 
+  // Message : le joueur écrit le sien ; l'admin peut écrire/modifier celui de n'importe quel joueur
   function canEditMessage(p: Participant): boolean {
-    if (isOwner) return false
-    return p.player_id === myPlayerId
-  }
-  function canSeeMessage(p: Participant): boolean {
     return isOwner || p.player_id === myPlayerId
   }
-  // Remarque : chacun voit les remarques de tous ; chacun peut créer/éditer la sienne, l'admin peut éditer celle de n'importe qui
-  function canEditNote(p: Participant): boolean {
+  function canSeeMessage(p: Participant): boolean {
     return isOwner || p.player_id === myPlayerId
   }
 
@@ -831,11 +734,10 @@ export default function ParticipantsPage() {
           participant={msgModal}
           canSeeMessage={canSeeMessage(msgModal)}
           canEditMessage={canEditMessage(msgModal)}
-          canEditNote={canEditNote(msgModal)}
+          onBehalf={msgModal.player_id !== myPlayerId}
           eventId={selectedEventId}
           onClose={() => setMsgModal(null)}
           onSaved={(pid, msg) => { handleMessageSaved(pid, msg); setMsgModal(null) }}
-          onNoteSaved={(pid, note) => { handleNoteSaved(pid, note); setMsgModal(null) }}
         />
       )}
 
@@ -991,36 +893,26 @@ export default function ParticipantsPage() {
 
                     {/* Nom — FIX L532 */}
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="text-[13px] font-semibold text-slate-800 truncate">
-                        {p.players?.first_name ?? '—'} {p.players?.surname ?? ''}
-                      </span>
+                      <div className="min-w-0">
+                        <span className="text-[13px] font-semibold text-slate-800 truncate block">
+                          {p.players?.first_name ?? '—'} {p.players?.surname ?? ''}
+                        </span>
+                        {canEditMessage(p) && (!isOwner || p.player_id === myPlayerId || !p.response_message) && (
+                          <button
+                            type="button"
+                            onClick={() => setMsgModal(p)}
+                            className="mt-0.5 text-[12px] font-semibold text-[#185FA5] hover:underline"
+                          >
+                            💬 {p.response_message ? t('participants.editMyMessage') : t('participants.leaveMessage')}
+                          </button>
+                        )}
+                      </div>
                     </div>
 
-                    {/* Badges Message (M) + Remarque (R) */}
+                    {/* Badge Message (M) */}
                     <div className="flex items-center justify-center gap-1">
                       {canSeeMessage(p) && p.response_message && (
                         <MBadge onClick={() => setMsgModal(p)} />
-                      )}
-                      {p.admin_note && (
-                        <RBadge onClick={() => setMsgModal(p)} />
-                      )}
-                      {!p.admin_note && canEditNote(p) && (
-                        <button
-                          onClick={() => setMsgModal(p)}
-                          title={t('participants.addNoteTitle')}
-                          className="w-5 h-5 rounded-full border border-dashed border-slate-300 flex items-center justify-center text-[9px] text-slate-300 hover:border-[#4338CA] hover:text-[#4338CA] transition-colors"
-                        >
-                          +
-                        </button>
-                      )}
-                      {!p.response_message && canEditMessage(p) && (
-                        <button
-                          onClick={() => setMsgModal(p)}
-                          title={t('participants.addMessageTitle')}
-                          className="w-5 h-5 rounded-full border border-dashed border-slate-300 flex items-center justify-center text-[9px] text-slate-300 hover:border-[#185FA5] hover:text-[#185FA5] transition-colors"
-                        >
-                          +
-                        </button>
                       )}
                     </div>
 

@@ -827,7 +827,9 @@
     "viewMessageTitle": "View the player's message",
     "viewNoteTitle": "View the admin note",
     "addNoteTitle": "Add a note",
-    "addMessageTitle": "Add a message"
+    "addMessageTitle": "Add a message",
+    "leaveMessage": "Leave a message",
+    "editMyMessage": "Edit my message"
   },
   "payments": {
     "readOnly": "Read-only",
