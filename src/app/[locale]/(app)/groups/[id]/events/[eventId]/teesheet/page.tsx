@@ -378,7 +378,12 @@ export default function TeeSheetPage() {
     const lines = [`📋 *${eventTitle}* — ${eventDate}`, '']
     flights.forEach((f, i) => {
       lines.push(`*Flight ${f.flight_number}* — ${flightTimes[i].label}`)
-      f.players.forEach(p => lines.push(`  • ${p.first_name} ${p.surname}${p.whs !== null ? ` (${Number(p.whs).toFixed(1)})` : ''}`))
+      f.players.forEach(p => {
+        const holes = p.holes_played && p.holes_played !== 18
+          ? (p.holes_section === 'out' ? ' — 9F' : p.holes_section === 'in' ? ' — 9B' : ' — 9H')
+          : ''
+        lines.push(`  • ${p.first_name} ${p.surname}${p.whs !== null ? ` (${Number(p.whs).toFixed(1)})` : ''}${holes}`)
+      })
       lines.push('')
     })
     return `https://wa.me/?text=${encodeURIComponent(lines.join('\n'))}`
