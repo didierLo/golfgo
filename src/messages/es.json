@@ -827,6 +827,10 @@
     "viewNoteTitle": "Ver la nota del administrador",
     "addNoteTitle": "Añadir una nota",
     "addMessageTitle": "Añadir un mensaje",
+    "selfJoin": "Participo",
+    "selfJoinAgain": "Al final participo",
+    "selfDecline": "No participo",
+    "selfCancel": "Darme de baja",
     "leaveMessage": "Dejar un mensaje",
     "editMyMessage": "Editar mi mensaje"
   },

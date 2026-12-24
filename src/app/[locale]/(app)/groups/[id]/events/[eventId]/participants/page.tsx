@@ -959,17 +959,23 @@ export default function ParticipantsPage() {
                       <Badge status={p.status} />
                       {canSelfEdit(p) && (
                         <>
-                          {/* « Oui » : seulement avant la publication des flights, et pas si déjà inscrit / en attente */}
-                          {!flightsPublished && p.status !== 'GOING' && p.status !== 'WAITLIST' && (
+                          {/* Boutons d'action du joueur : libellés explicites pour ne pas être pris pour son statut */}
+                          {!flightsPublished && (p.status === 'INVITED' || p.status === 'DECLINED') && (
                             <button type="button" onClick={() => selfSetStatus('GOING')}
-                              className="text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-[#C0DD97] text-[#3B6D11] bg-[#EAF3DE]/60 hover:bg-[#EAF3DE] transition-colors">
-                              {t('participants.yes')}
+                              className="text-[12px] font-semibold px-3 py-1.5 rounded-lg border border-[#C0DD97] text-[#3B6D11] bg-[#EAF3DE]/60 hover:bg-[#EAF3DE] transition-colors">
+                              {p.status === 'DECLINED' ? t('participants.selfJoinAgain') : t('participants.selfJoin')}
                             </button>
                           )}
-                          {p.status !== 'DECLINED' && (
+                          {p.status === 'INVITED' && (
                             <button type="button" onClick={() => selfSetStatus('DECLINED')}
-                              className="text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-[#F7C1C1] text-[#A32D2D] bg-[#FCEBEB]/60 hover:bg-[#FCEBEB] transition-colors">
-                              {t('participants.no')}
+                              className="text-[12px] font-semibold px-3 py-1.5 rounded-lg border border-slate-200 text-slate-500 bg-white/60 hover:bg-white transition-colors">
+                              {t('participants.selfDecline')}
+                            </button>
+                          )}
+                          {(p.status === 'GOING' || p.status === 'WAITLIST') && (
+                            <button type="button" onClick={() => selfSetStatus('DECLINED')}
+                              className="text-[11px] text-slate-400 underline hover:text-slate-600 transition-colors">
+                              {t('participants.selfCancel')}
                             </button>
                           )}
                         </>

@@ -827,6 +827,10 @@
     "viewNoteTitle": "Bemerkung des Admins anzeigen",
     "addNoteTitle": "Bemerkung hinzufügen",
     "addMessageTitle": "Nachricht hinzufügen",
+    "selfJoin": "Ich bin dabei",
+    "selfJoinAgain": "Doch, ich bin dabei",
+    "selfDecline": "Ich komme nicht",
+    "selfCancel": "Abmelden",
     "leaveMessage": "Nachricht hinterlassen",
     "editMyMessage": "Meine Nachricht bearbeiten"
   },

@@ -826,6 +826,10 @@
     "viewNoteTitle": "Opmerking van de beheerder bekijken",
     "addNoteTitle": "Opmerking toevoegen",
     "addMessageTitle": "Bericht toevoegen",
+    "selfJoin": "Ik doe mee",
+    "selfJoinAgain": "Toch doe ik mee",
+    "selfDecline": "Ik doe niet mee",
+    "selfCancel": "Me uitschrijven",
     "leaveMessage": "Een bericht achterlaten",
     "editMyMessage": "Mijn bericht wijzigen"
   },

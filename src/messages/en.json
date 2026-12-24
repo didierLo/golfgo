@@ -828,6 +828,10 @@
     "viewNoteTitle": "View the admin note",
     "addNoteTitle": "Add a note",
     "addMessageTitle": "Add a message",
+    "selfJoin": "I'm in",
+    "selfJoinAgain": "Actually, I'm in",
+    "selfDecline": "I'm not coming",
+    "selfCancel": "Withdraw",
     "leaveMessage": "Leave a message",
     "editMyMessage": "Edit my message"
   },

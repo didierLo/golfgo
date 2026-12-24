@@ -828,6 +828,10 @@
     "viewNoteTitle": "Voir la remarque admin",
     "addNoteTitle": "Ajouter une remarque",
     "addMessageTitle": "Ajouter un message",
+    "selfJoin": "Je participe",
+    "selfJoinAgain": "Finalement, je participe",
+    "selfDecline": "Je ne participe pas",
+    "selfCancel": "Me désinscrire",
     "leaveMessage": "Laisser un message",
     "editMyMessage": "Modifier mon message"
   },
